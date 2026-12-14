@@ -1,6 +1,6 @@
 ---
 created_at: 2026-12-14T18:21:05Z
-updated_at: 2026-12-14T18:33:11Z
+updated_at: 2026-12-14T18:50:11Z
 created_by: claude (opus-5.5) nicksmacbookair
 modified_by: claude (opus-5.5) nicksmacbookair
 ---
@@ -147,7 +147,7 @@ Read the code itself. Existing docs are leads, not authority.
 - [x] Do a test run of flat_export using the command in the canon section. Confirm it finishes without a name collision and that `workflows/` is not in the output. Do not commit `flat_export/`.
 - [x] Run the end-of-phase check.
 - [x] Commit the technical context and export verification locally.
-- [ ] Push `dev_44_voice_chat_agent_01` for the server handoff.
+- [x] Push `dev_44_voice_chat_agent_01` for the server handoff.
 
 ## Phase 3: Server snapshots (server agents)
 
@@ -155,10 +155,10 @@ Follow `workflows/server_snapshot.md`. Read only. Change nothing on the host.
 
 ### nn12dev
 
-- [ ] Fetch and check out `dev_44_voice_chat_agent_01`.
-- [ ] Write a full `server_snapshots/nn12dev.md`.
-- [ ] Note any facts that contradict `nn12_context/` in the snapshot's own Gaps list, for the Mac agent.
-- [ ] Run the end-of-phase check, commit, and push.
+- [x] Fetch and check out `dev_44_voice_chat_agent_01`.
+- [x] Write a full `server_snapshots/nn12dev.md`.
+- [x] Note any facts that contradict `nn12_context/` in the snapshot's own Gaps list, for the Mac agent.
+- [x] Run the end-of-phase check, commit, and push.
 
 ### nn12prod
 
@@ -168,8 +168,8 @@ Follow `workflows/server_snapshot.md`. Read only. Change nothing on the host.
 
 ### Mac follow-up
 
-- [ ] Pull the branch on the Mac. Fold any contradictions from the snapshots into the matching `nn12_context/` files.
-- [ ] Run the end-of-phase check and commit.
+- [x] Pull the branch on the Mac. Fold any contradictions from the snapshots into the matching `nn12_context/` files.
+- [x] Run the end-of-phase check and commit.
 
 ## Phase 4: First run (Nick)
 
@@ -193,3 +193,8 @@ Follow `workflows/server_snapshot.md`. Read only. Change nothing on the host.
 - `VoiceChatAgent/` was renamed to `voice-chat-agent/` before the Phase 2 push. See the addendum in PRD v04.
 - Paths in this todo, the canon section, and the folder's own files now use `voice-chat-agent/`.
 - Completed items above were done under the old name. No rework is needed.
+
+## Addendum: nn12prod snapshot deferred (2026-12-14)
+
+- Nick deferred the nn12prod snapshot until the Phase 4 test conversation shows a gap that only production can answer.
+- Phase 4 can start without it.
