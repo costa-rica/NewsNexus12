@@ -1,8 +1,8 @@
 ---
 created_at: 2026-12-14T18:27:56Z
-updated_at: 2026-12-14T18:27:56Z
+updated_at: 2026-12-14T18:33:11Z
 created_by: codex (gpt-6.2-astra) nicksmacbookair
-modified_by: codex (gpt-6.2-astra) nicksmacbookair
+modified_by: claude (opus-5.5) nicksmacbookair
 ---
 
 # Repository map
@@ -21,7 +21,7 @@ NewsNexus12/
 ├── db-manager/src/     maintenance CLI and import/export
 ├── ops/               src/ coordinator and systemd/ units
 ├── docs/              repository rules and runbooks
-└── VoiceChatAgent/     voice project materials
+└── voice-chat-agent/  voice project materials
 ```
 
 Sources: `package.json`, `worker-python/requirements.txt`.

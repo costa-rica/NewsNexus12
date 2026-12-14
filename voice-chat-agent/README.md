@@ -1,8 +1,8 @@
 ---
 created_at: 2026-12-14T18:26:31Z
-updated_at: 2026-12-14T18:26:31Z
+updated_at: 2026-12-14T18:33:11Z
 created_by: codex (gpt-6.2-astra) nicksmacbookair
-modified_by: codex (gpt-6.2-astra) nicksmacbookair
+modified_by: claude (opus-5.5) nicksmacbookair
 ---
 
 # NewsNexus12 voice conversations
@@ -29,12 +29,12 @@ flowchart LR
 ```text
 NewsNexus12/
 ├── docs/
-│   ├── _CANONICAL_RULES.md            # one appended ## VoiceChatAgent section (only outside change)
+│   ├── _CANONICAL_RULES.md            # one appended ## voice-chat-agent section (only outside change)
 │   ├── 20261214_voice_chat_agent_prd_v01.md
 │   ├── 20261214_voice_chat_agent_prd_v02.md
 │   ├── 20261214_voice_chat_agent_prd_v03.md
 │   └── 20261214_voice_chat_agent_prd_v04.md
-└── VoiceChatAgent/
+└── voice-chat-agent/
     ├── AGENTS.md                      # folder rules; exported with flat-name map
     ├── README.md                      # what this is, the loop, export command
     ├── .gitignore                     # flat_export/
@@ -92,7 +92,7 @@ NewsNexus12/
 ## Refresh the upload
 
 ```sh
-/Users/nick/Documents/Utilities/.venv/bin/python /Users/nick/Documents/Utilities/flat_export/flat_export.py /Users/nick/Documents/NewsNexus12/VoiceChatAgent voice_guide nn12_context reference_docs server_snapshots sessions
+/Users/nick/Documents/Utilities/.venv/bin/python /Users/nick/Documents/Utilities/flat_export/flat_export.py /Users/nick/Documents/NewsNexus12/voice-chat-agent voice_guide nn12_context reference_docs server_snapshots sessions
 ```
 
 Upload the generated files and remove superseded copies from the Project.

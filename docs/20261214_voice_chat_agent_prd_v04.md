@@ -1,6 +1,6 @@
 ---
 created_at: 2026-12-14T18:17:36Z
-updated_at: 2026-12-14T18:17:36Z
+updated_at: 2026-12-14T18:33:23Z
 created_by: claude (opus-5.5) nicksmacbookair
 modified_by: claude (opus-5.5) nicksmacbookair
 ---
@@ -292,3 +292,11 @@ The export flattens nested paths. For example, `nn12_context/flows/weekly_flow_0
 1. The voice agent explains weekly-flow-02, AI Approver V02, and the deploy process correctly, by voice.
 2. One session file goes through the whole loop: questions answered, context updated, re-exported.
 3. Other work in NewsNexus12 is not affected by the folder.
+
+## Addendum: folder rename (2026-12-14)
+
+- The root folder `VoiceChatAgent/` is renamed to `voice-chat-agent/`, to match the kebab-case names of other root folders such as `db-manager/` and `worker-node/`.
+- Read every `VoiceChatAgent/` path in this PRD as `voice-chat-agent/`. The canon section heading is now `## voice-chat-agent`.
+- The rename happened before the branch was first pushed, so no server checkout had the old name.
+- Unchanged: the branch `dev_44_voice_chat_agent_01`, the `docs/20261214_voice_chat_agent_*` filenames, and the flat_export output filenames.
+- Earlier PRD versions, todo v01, and the assessments keep the old name as history.

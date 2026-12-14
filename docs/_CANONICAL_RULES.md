@@ -1,8 +1,8 @@
 ---
 created_at: 2026-11-03T19:36:12Z
-updated_at: 2026-12-14T18:26:31Z
+updated_at: 2026-12-14T18:33:11Z
 created_by: nick
-modified_by: codex (gpt-6.2-astra) nicksmacbookair
+modified_by: claude (opus-5.5) nicksmacbookair
 ---
 
 # Canonical Project Rules
@@ -139,16 +139,16 @@ These supplement the YAML frontmatter rules in `AGENTS.md`.
 - `modified_by` must be one line containing only the latest modifier.
 - For a legacy document whose immutable `created_at` or `created_by` uses the former format, preserve those values. Apply the new format to `updated_at` and `modified_by` when editing it.
 
-## VoiceChatAgent
+## voice-chat-agent
 
-`VoiceChatAgent/` holds context and session files for a Claude voice agent. It is not part of the app.
+`voice-chat-agent/` holds context and session files for a Claude voice agent. It is not part of the app.
 
 - Do not read, scan, or use it when building context for other work, unless the operator directs it.
 - When the operator points to a session file in it, read that file and follow its tasks.
-- Work inside the folder follows `VoiceChatAgent/AGENTS.md`.
+- Work inside the folder follows `voice-chat-agent/AGENTS.md`.
 
-### VoiceChatAgent flat_export
+### voice-chat-agent flat_export
 
-- Do not build `VoiceChatAgent/flat_export/` by hand. Use `/Users/nick/Documents/Utilities/flat_export/`. Read its `README.md`.
+- Do not build `voice-chat-agent/flat_export/` by hand. Use `/Users/nick/Documents/Utilities/flat_export/`. Read its `README.md`.
 - Run:
-  /Users/nick/Documents/Utilities/.venv/bin/python /Users/nick/Documents/Utilities/flat_export/flat_export.py /Users/nick/Documents/NewsNexus12/VoiceChatAgent voice_guide nn12_context reference_docs server_snapshots sessions
+  /Users/nick/Documents/Utilities/.venv/bin/python /Users/nick/Documents/Utilities/flat_export/flat_export.py /Users/nick/Documents/NewsNexus12/voice-chat-agent voice_guide nn12_context reference_docs server_snapshots sessions

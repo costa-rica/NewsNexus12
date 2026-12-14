@@ -1,11 +1,11 @@
 ---
 created_at: 2026-12-14T18:21:05Z
-updated_at: 2026-12-14T18:28:02Z
+updated_at: 2026-12-14T18:33:11Z
 created_by: claude (opus-5.5) nicksmacbookair
-modified_by: codex (gpt-6.2-astra) nicksmacbookair
+modified_by: claude (opus-5.5) nicksmacbookair
 ---
 
-# VoiceChatAgent Todo
+# voice-chat-agent Todo
 
 Implements `docs/20261214_voice_chat_agent_prd_v04.md`. That PRD serves as the plan. Read it in full before starting. Section numbers below refer to it.
 
@@ -20,8 +20,8 @@ These changes respond to `docs/20261214_voice_chat_agent_todo_v01_assessment_cod
 
 - Branch: `dev_44_voice_chat_agent_01`. Do not create other branches for this work.
 - Allowed changes:
-  - Anything under `VoiceChatAgent/`.
-  - One appended `## VoiceChatAgent` section in `docs/_CANONICAL_RULES.md`, plus its `updated_at` and `modified_by` frontmatter fields.
+  - Anything under `voice-chat-agent/`.
+  - One appended `## voice-chat-agent` section in `docs/_CANONICAL_RULES.md`, plus its `updated_at` and `modified_by` frontmatter fields.
   - This feature's own PRD, assessment, and todo files in `docs/`.
 - Not allowed: application code, configuration, package files, root `.gitignore`, root AGENTS.md, systemd units, or other docs.
 - Leave work that existed before you started alone, tracked or untracked. Examples are the untracked reports already in `docs/`.
@@ -38,7 +38,7 @@ Markdown only, so there is no lint, test, or build step. Instead:
    - Confirm each of this phase's edits is allowed by the ground rules.
    - If one of your own edits is not allowed, revert that edit only.
    - Never revert, delete, or stage anything that was in the baseline. If your work conflicts with it, stop and report to Nick.
-2. Scan `VoiceChatAgent/` for secrets: `.env` values, passwords, tokens, API keys, `auth.json` content, and IP addresses. Remove anything found.
+2. Scan `voice-chat-agent/` for secrets: `.env` values, passwords, tokens, API keys, `auth.json` content, and IP addresses. Remove anything found.
 3. Confirm every new Markdown file outside `reference_docs/` has the four-key frontmatter.
 4. Check off the completed tasks in this file.
 5. Stage the phase's files by path and commit, using the root AGENTS.md commit format. Refer to this file and the phase instead of writing a long body. For example: `docs: voice chat agent todo phase 1`.
@@ -47,7 +47,7 @@ Markdown only, so there is no lint, test, or build step. Instead:
 
 ### Canon section (6.1)
 
-- [x] Append the `## VoiceChatAgent` section to the end of `docs/_CANONICAL_RULES.md`, using the wording in PRD 6.1, including the `### VoiceChatAgent flat_export` subsection.
+- [x] Append the `## voice-chat-agent` section to the end of `docs/_CANONICAL_RULES.md`, using the wording in PRD 6.1, including the `### voice-chat-agent flat_export` subsection.
 - [x] Update the canon's frontmatter: set `updated_at` to the current UTC time and `modified_by` to your author value. Leave `created_at` and `created_by` unchanged.
 - [x] Check `git diff docs/_CANONICAL_RULES.md`:
   - The body changes are only the lines added at the end.
@@ -56,9 +56,9 @@ Markdown only, so there is no lint, test, or build step. Instead:
 
 ### Folder root
 
-- [x] Create `VoiceChatAgent/.gitignore` containing `flat_export/`.
-- [x] Create `VoiceChatAgent/AGENTS.md` with the rules in PRD 6.2. State at the top that it applies only to work inside this folder that the operator has directed.
-- [x] Create `VoiceChatAgent/README.md`. Cover what the folder is, the loop diagram from PRD 5, the folder tree from PRD 7, and the flat_export command.
+- [x] Create `voice-chat-agent/.gitignore` containing `flat_export/`.
+- [x] Create `voice-chat-agent/AGENTS.md` with the rules in PRD 6.2. State at the top that it applies only to work inside this folder that the operator has directed.
+- [x] Create `voice-chat-agent/README.md`. Cover what the folder is, the loop diagram from PRD 5, the folder tree from PRD 7, and the flat_export command.
 - [x] Create empty folders with a `.gitkeep` file each: `sessions/`, `server_snapshots/`.
 
 ### Voice guide (6.3)
@@ -76,7 +76,7 @@ Markdown only, so there is no lint, test, or build step. Instead:
 
 ### Reference docs (6.5)
 
-- [x] Copy these two files into `VoiceChatAgent/reference_docs/` unchanged. The originals stay in place:
+- [x] Copy these two files into `voice-chat-agent/reference_docs/` unchanged. The originals stay in place:
   - `docs/20261214_november_26_api_crash_incident_report_v01.md`
   - `docs/20260810_NewsNexus12_database_backup_memory_fix.md`
 
@@ -163,7 +163,7 @@ Follow `workflows/server_snapshot.md`. Read only. Change nothing on the host.
 ### nn12prod
 
 - [ ] Hermes fetches and checks out `dev_44_voice_chat_agent_01`.
-- [ ] Hermes reviews `VoiceChatAgent/` and writes `server_snapshots/nn12prod.md` with production-only facts: data volume, backup age, and recent errors.
+- [ ] Hermes reviews `voice-chat-agent/` and writes `server_snapshots/nn12prod.md` with production-only facts: data volume, backup age, and recent errors.
 - [ ] Commit, push, then check out `main` again. Confirm with `git branch --show-current`.
 
 ### Mac follow-up
@@ -174,7 +174,7 @@ Follow `workflows/server_snapshot.md`. Read only. Change nothing on the host.
 ## Phase 4: First run (Nick)
 
 - [ ] The Mac agent runs flat_export.
-- [ ] Nick sets up the new Claude chat Project and uploads `VoiceChatAgent/flat_export/`.
+- [ ] Nick sets up the new Claude chat Project and uploads `voice-chat-agent/flat_export/`.
 - [ ] Nick holds a test conversation covering weekly-flow-02, AI Approver V02, and the deploy process.
 - [ ] The voice agent drafts the first session file. Nick relays it to the Mac agent, which saves it in `sessions/`.
 - [ ] Run the end-of-phase check and commit.
@@ -187,3 +187,9 @@ Follow `workflows/server_snapshot.md`. Read only. Change nothing on the host.
 - [ ] Re-run flat_export. Nick re-uploads.
 - [ ] Code tasks from the session are not part of this todo. Note each one in the session as handed off.
 - [ ] Run the end-of-phase check, commit, and push.
+
+## Addendum: folder rename (2026-12-14)
+
+- `VoiceChatAgent/` was renamed to `voice-chat-agent/` before the Phase 2 push. See the addendum in PRD v04.
+- Paths in this todo, the canon section, and the folder's own files now use `voice-chat-agent/`.
+- Completed items above were done under the old name. No rework is needed.
