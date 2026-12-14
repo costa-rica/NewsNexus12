@@ -1,6 +1,6 @@
 ---
 created_at: 2026-12-14T18:21:05Z
-updated_at: 2026-12-14T18:26:31Z
+updated_at: 2026-12-14T18:28:02Z
 created_by: claude (opus-5.5) nicksmacbookair
 modified_by: codex (gpt-6.2-astra) nicksmacbookair
 ---
@@ -98,55 +98,56 @@ Read the code itself. Existing docs are leads, not authority.
 
 ### Overview
 
-- [ ] `nn12_context/system_overview.md`: one-page picture with a Mermaid context diagram showing the portal, api, workers, PostgreSQL, and external services.
-- [ ] `nn12_context/repo_tree.md`: an annotated monorepo tree, two or three levels deep. Skip `node_modules`, build output, and virtual environments.
+- [x] `nn12_context/system_overview.md`: one-page picture with a Mermaid context diagram showing the portal, api, workers, PostgreSQL, and external services.
+- [x] `nn12_context/repo_tree.md`: an annotated monorepo tree, two or three levels deep. Skip `node_modules`, build output, and virtual environments.
 
 ### Packages
 
-- [ ] `packages/api.md`: entry point, routers, auth, middleware, and how it calls the workers.
-- [ ] `packages/portal.md`: route groups, state, and how it calls the api.
-- [ ] `packages/worker_node.md`: job routes, queue, and owned workflows.
-- [ ] `packages/worker_python.md`: framework (check `requirements.txt` and the entry point), routes, AI Approver V02, and the deduper.
-- [ ] `packages/db_models.md`: model layout, associations, and how apps initialize it.
-- [ ] `packages/db_manager.md`: CLI commands for backup, cleanup, and import.
-- [ ] `packages/ops.md`: weekly-flow-02 launcher, lock, and systemd units.
+- [x] `packages/api.md`: entry point, routers, auth, middleware, and how it calls the workers.
+- [x] `packages/portal.md`: route groups, state, and how it calls the api.
+- [x] `packages/worker_node.md`: job routes, queue, and owned workflows.
+- [x] `packages/worker_python.md`: framework (check `requirements.txt` and the entry point), routes, AI Approver V02, and the deduper.
+- [x] `packages/db_models.md`: model layout, associations, and how apps initialize it.
+- [x] `packages/db_manager.md`: CLI commands for backup, cleanup, and import.
+- [x] `packages/ops.md`: weekly-flow-02 launcher, lock, and systemd units.
 
 ### Data
 
-- [ ] `data/database_schema.md`: the key tables with a Mermaid ER diagram. Note the V02 tables.
-- [ ] `data/data_lifecycle.md`: how an article moves from ingest to scoring, state assignment, approval, and deletion.
+- [x] `data/database_schema.md`: the key tables with a Mermaid ER diagram. Note the V02 tables.
+- [x] `data/data_lifecycle.md`: how an article moves from ingest to scoring, state assignment, approval, and deletion.
 
 ### Flows
 
-- [ ] `flows/weekly_flow_02.md`: the seven phases, run selection, and the continuation rules.
-- [ ] `flows/article_ingestion.md`: Google News RSS and the content scraper.
-- [ ] `flows/ai_approver_v02.md`: manual trigger, routes, and its advisory-only nature.
-- [ ] `flows/deduper.md`: how duplicates are analyzed and cleared.
-- [ ] `flows/portal_to_api.md`: the request path and authentication, as a sequence diagram.
+- [x] `flows/weekly_flow_02.md`: the seven phases, run selection, and the continuation rules.
+- [x] `flows/article_ingestion.md`: Google News RSS and the content scraper.
+- [x] `flows/ai_approver_v02.md`: manual trigger, routes, and its advisory-only nature.
+- [x] `flows/deduper.md`: how duplicates are analyzed and cleared.
+- [x] `flows/portal_to_api.md`: the request path and authentication, as a sequence diagram.
 
 ### Deployment
 
-- [ ] `deployment/environments.md`: Mac, nn12dev, nn12prod. Paths, users, and how they differ.
-- [ ] `deployment/services_and_ports.md`: a table of services, ports, units, and start commands.
-- [ ] `deployment/deploy_process.md`: a summary of the production deploy steps.
-- [ ] `deployment/backups_and_recovery.md`: how backups are made, where they go, and how to restore.
-- [ ] `deployment/server_agents.md`: Hermes and Codex on the servers, their roles, and their limits.
+- [x] `deployment/environments.md`: Mac, nn12dev, nn12prod. Paths, users, and how they differ.
+- [x] `deployment/services_and_ports.md`: a table of services, ports, units, and start commands.
+- [x] `deployment/deploy_process.md`: a summary of the production deploy steps.
+- [x] `deployment/backups_and_recovery.md`: how backups are made, where they go, and how to restore.
+- [x] `deployment/server_agents.md`: Hermes and Codex on the servers, their roles, and their limits.
 
 ### Operations
 
-- [ ] `operations/incidents.md`: short summaries of known incidents, including the November 26 API crash.
-- [ ] `operations/known_issues.md`: open issues and gaps found while writing Phase 2.
+- [x] `operations/incidents.md`: short summaries of known incidents, including the November 26 API crash.
+- [x] `operations/known_issues.md`: open issues and gaps found while writing Phase 2.
 
 ### Index and glossary
 
-- [ ] `nn12_context/_INDEX.md`: the topic map, with a table of each file's commit and date.
-- [ ] Add new terms found in Phase 2 to `voice_guide/glossary.md`.
+- [x] `nn12_context/_INDEX.md`: the topic map, with a table of each file's commit and date.
+- [x] Add new terms found in Phase 2 to `voice_guide/glossary.md`.
 
 ### Phase 2 check
 
-- [ ] Do a test run of flat_export using the command in the canon section. Confirm it finishes without a name collision and that `workflows/` is not in the output. Do not commit `flat_export/`.
-- [ ] Run the end-of-phase check.
-- [ ] Commit, then push `dev_44_voice_chat_agent_01`.
+- [x] Do a test run of flat_export using the command in the canon section. Confirm it finishes without a name collision and that `workflows/` is not in the output. Do not commit `flat_export/`.
+- [x] Run the end-of-phase check.
+- [x] Commit the technical context and export verification locally.
+- [ ] Push `dev_44_voice_chat_agent_01` for the server handoff.
 
 ## Phase 3: Server snapshots (server agents)
 
