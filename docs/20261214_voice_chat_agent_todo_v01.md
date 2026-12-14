@@ -1,0 +1,173 @@
+---
+created_at: 2026-12-14T18:18:32Z
+updated_at: 2026-12-14T18:18:32Z
+created_by: claude (opus-5.5) nicksmacbookair
+modified_by: claude (opus-5.5) nicksmacbookair
+---
+
+# VoiceChatAgent Todo
+
+Implements `docs/20261214_voice_chat_agent_prd_v04.md`. That PRD serves as the plan. Read it in full before starting. Section numbers below refer to it.
+
+## Ground rules
+
+- Branch: `dev_44_voice_chat_agent_01`. Do not create other branches for this work.
+- Allowed changes:
+  - Anything under `VoiceChatAgent/`.
+  - One appended `## VoiceChatAgent` section in `docs/_CANONICAL_RULES.md`.
+  - This feature's own PRD, assessment, and todo files in `docs/`.
+- Not allowed: application code, configuration, package files, root `.gitignore`, root AGENTS.md, systemd units, or other docs.
+- Leave unrelated untracked files in `docs/` alone. Stage files by path, never with `git add -A` or `git add .`.
+- Frontmatter in new Markdown files follows the root AGENTS.md. Files in `reference_docs/` are exempt.
+- Context files are disposable. If one is wrong, rewrite it. Do not spend effort preserving it.
+
+## End-of-phase check
+
+Markdown only, so there is no lint, test, or build step. Instead:
+
+1. Run `git status --short` and `git diff --name-only`. Confirm every changed path is allowed by the ground rules. Undo anything that is not.
+2. Scan `VoiceChatAgent/` for secrets: `.env` values, passwords, tokens, API keys, `auth.json` content, and IP addresses. Remove anything found.
+3. Confirm every new Markdown file outside `reference_docs/` has the four-key frontmatter.
+4. Check off the completed tasks in this file.
+5. Stage the phase's files by path and commit, using the root AGENTS.md commit format. Refer to this file and the phase instead of writing a long body. For example: `docs: voice chat agent todo phase 1`.
+
+## Phase 1: Scaffold (Mac agent)
+
+### Canon section (6.1)
+
+- [ ] Append the `## VoiceChatAgent` section to the end of `docs/_CANONICAL_RULES.md`, using the wording in PRD 6.1, including the `### VoiceChatAgent flat_export` subsection.
+- [ ] Confirm nothing else in `_CANONICAL_RULES.md` changed: `git diff docs/_CANONICAL_RULES.md` shows only added lines at the end.
+- [ ] Confirm the section stands alone: it refers to nothing elsewhere in the canon, and nothing elsewhere refers to it.
+
+### Folder root
+
+- [ ] Create `VoiceChatAgent/.gitignore` containing `flat_export/`.
+- [ ] Create `VoiceChatAgent/AGENTS.md` with the rules in PRD 6.2. State at the top that it applies only to work inside this folder that the operator has directed.
+- [ ] Create `VoiceChatAgent/README.md`. Cover what the folder is, the loop diagram from PRD 5, the folder tree from PRD 7, and the flat_export command.
+- [ ] Create empty folders with a `.gitkeep` file each: `sessions/`, `server_snapshots/`.
+
+### Voice guide (6.3)
+
+- [ ] `voice_guide/_README.md`: the file map, which files to read for which topic, how to read commit and date lines to judge staleness, and how `reference_docs/` works (PRD 6.5: proposed, historical, verified; code is the authority).
+- [ ] `voice_guide/conversation_guide.md`: summary first and deeper on request, describe diagrams instead of reading them, say when the context does not cover something and add it to the session's open questions. On the first voice reply, ask whether Nick has switched to a lower-cost model.
+- [ ] `voice_guide/session_guide.md`: the session file format and answering rules from PRD 6.7. Include a short example skeleton with all four sections.
+- [ ] `voice_guide/glossary.md`: start with the terms in PRD 6.3. Add more in Phase 2 as they come up.
+
+### Workflows (6.8)
+
+- [ ] `workflows/build_context.md`: how to build or refresh `nn12_context/` following PRD 6.4, including the commit-and-date line and the `git log` staleness check.
+- [ ] `workflows/server_snapshot.md`: the read-only commands for the snapshot contents in PRD 6.6, what to leave out, and the branch steps in PRD 6.9, including the accepted nn12prod gap.
+- [ ] `workflows/process_session.md`: answer open questions in place, update `nn12_context/` with lasting facts, mark tasks done, re-run flat_export. Code tasks go to their own branch under normal rules.
+
+### Reference docs (6.5)
+
+- [ ] Copy these two files into `VoiceChatAgent/reference_docs/` unchanged. The originals stay in place:
+  - `docs/20261214_november_26_api_crash_incident_report_v01.md`
+  - `docs/20260810_NewsNexus12_database_backup_memory_fix.md`
+
+### Phase 1 check
+
+- [ ] Run the end-of-phase check. Also stage this feature's PRD, assessment, and todo files in `docs/`.
+- [ ] Commit.
+
+## Phase 2: Technical context (Mac agent)
+
+Follow `workflows/build_context.md`. Each file needs:
+
+- a 3 to 5 sentence spoken summary first
+- a commit-and-date line under the H1
+- Mermaid diagrams, trees, and tables, but no source code
+- topic-sized scope
+
+Read the code itself. Existing docs are leads, not authority.
+
+### Overview
+
+- [ ] `nn12_context/system_overview.md`: one-page picture with a Mermaid context diagram showing the portal, api, workers, PostgreSQL, and external services.
+- [ ] `nn12_context/repo_tree.md`: an annotated monorepo tree, two or three levels deep. Skip `node_modules`, build output, and virtual environments.
+
+### Packages
+
+- [ ] `packages/api.md`: entry point, routers, auth, middleware, and how it calls the workers.
+- [ ] `packages/portal.md`: route groups, state, and how it calls the api.
+- [ ] `packages/worker_node.md`: job routes, queue, and owned workflows.
+- [ ] `packages/worker_python.md`: framework (check `requirements.txt` and the entry point), routes, AI Approver V02, and the deduper.
+- [ ] `packages/db_models.md`: model layout, associations, and how apps initialize it.
+- [ ] `packages/db_manager.md`: CLI commands for backup, cleanup, and import.
+- [ ] `packages/ops.md`: weekly-flow-02 launcher, lock, and systemd units.
+
+### Data
+
+- [ ] `data/database_schema.md`: the key tables with a Mermaid ER diagram. Note the V02 tables.
+- [ ] `data/data_lifecycle.md`: how an article moves from ingest to scoring, state assignment, approval, and deletion.
+
+### Flows
+
+- [ ] `flows/weekly_flow_02.md`: the seven phases, run selection, and the continuation rules.
+- [ ] `flows/article_ingestion.md`: Google News RSS and the content scraper.
+- [ ] `flows/ai_approver_v02.md`: manual trigger, routes, and its advisory-only nature.
+- [ ] `flows/deduper.md`: how duplicates are analyzed and cleared.
+- [ ] `flows/portal_to_api.md`: the request path and authentication, as a sequence diagram.
+
+### Deployment
+
+- [ ] `deployment/environments.md`: Mac, nn12dev, nn12prod. Paths, users, and how they differ.
+- [ ] `deployment/services_and_ports.md`: a table of services, ports, units, and start commands.
+- [ ] `deployment/deploy_process.md`: a summary of the production deploy steps.
+- [ ] `deployment/backups_and_recovery.md`: how backups are made, where they go, and how to restore.
+- [ ] `deployment/server_agents.md`: Hermes and Codex on the servers, their roles, and their limits.
+
+### Operations
+
+- [ ] `operations/incidents.md`: short summaries of known incidents, including the November 26 API crash.
+- [ ] `operations/known_issues.md`: open issues and gaps found while writing Phase 2.
+
+### Index and glossary
+
+- [ ] `nn12_context/_INDEX.md`: the topic map, with a table of each file's commit and date.
+- [ ] Add new terms found in Phase 2 to `voice_guide/glossary.md`.
+
+### Phase 2 check
+
+- [ ] Do a test run of flat_export using the command in the canon section. Confirm it finishes without a name collision and that `workflows/` is not in the output. Do not commit `flat_export/`.
+- [ ] Run the end-of-phase check.
+- [ ] Commit, then push `dev_44_voice_chat_agent_01`.
+
+## Phase 3: Server snapshots (server agents)
+
+Follow `workflows/server_snapshot.md`. Read only. Change nothing on the host.
+
+### nn12dev
+
+- [ ] Fetch and check out `dev_44_voice_chat_agent_01`.
+- [ ] Write a full `server_snapshots/nn12dev.md`.
+- [ ] Note any facts that contradict `nn12_context/` in the snapshot's own Gaps list, for the Mac agent.
+- [ ] Run the end-of-phase check, commit, and push.
+
+### nn12prod
+
+- [ ] Hermes fetches and checks out `dev_44_voice_chat_agent_01`.
+- [ ] Hermes reviews `VoiceChatAgent/` and writes `server_snapshots/nn12prod.md` with production-only facts: data volume, backup age, and recent errors.
+- [ ] Commit, push, then check out `main` again. Confirm with `git branch --show-current`.
+
+### Mac follow-up
+
+- [ ] Pull the branch on the Mac. Fold any contradictions from the snapshots into the matching `nn12_context/` files.
+- [ ] Run the end-of-phase check and commit.
+
+## Phase 4: First run (Nick)
+
+- [ ] The Mac agent runs flat_export.
+- [ ] Nick sets up the new Claude chat Project and uploads `VoiceChatAgent/flat_export/`.
+- [ ] Nick holds a test conversation covering weekly-flow-02, AI Approver V02, and the deploy process.
+- [ ] The voice agent drafts the first session file. Nick relays it to the Mac agent, which saves it in `sessions/`.
+- [ ] Run the end-of-phase check and commit.
+
+## Phase 5: First loop (agents)
+
+- [ ] Follow `workflows/process_session.md` on the first session file.
+- [ ] Answer each open question in place, on the Mac or nn12dev as suggested.
+- [ ] Fold lasting facts into `nn12_context/`.
+- [ ] Re-run flat_export. Nick re-uploads.
+- [ ] Code tasks from the session are not part of this todo. Note each one in the session as handed off.
+- [ ] Run the end-of-phase check, commit, and push.
