@@ -1,8 +1,8 @@
 ---
 created_at: 2026-11-03T19:36:12Z
-updated_at: 2026-11-03T19:49:01Z
+updated_at: 2026-12-14T18:26:31Z
 created_by: nick
-modified_by: claude (opus-5.5) nicksmacbookair
+modified_by: codex (gpt-6.2-astra) nicksmacbookair
 ---
 
 # Canonical Project Rules
@@ -138,3 +138,17 @@ These supplement the YAML frontmatter rules in `AGENTS.md`.
 
 - `modified_by` must be one line containing only the latest modifier.
 - For a legacy document whose immutable `created_at` or `created_by` uses the former format, preserve those values. Apply the new format to `updated_at` and `modified_by` when editing it.
+
+## VoiceChatAgent
+
+`VoiceChatAgent/` holds context and session files for a Claude voice agent. It is not part of the app.
+
+- Do not read, scan, or use it when building context for other work, unless the operator directs it.
+- When the operator points to a session file in it, read that file and follow its tasks.
+- Work inside the folder follows `VoiceChatAgent/AGENTS.md`.
+
+### VoiceChatAgent flat_export
+
+- Do not build `VoiceChatAgent/flat_export/` by hand. Use `/Users/nick/Documents/Utilities/flat_export/`. Read its `README.md`.
+- Run:
+  /Users/nick/Documents/Utilities/.venv/bin/python /Users/nick/Documents/Utilities/flat_export/flat_export.py /Users/nick/Documents/NewsNexus12/VoiceChatAgent voice_guide nn12_context reference_docs server_snapshots sessions

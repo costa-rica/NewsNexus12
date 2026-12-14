@@ -1,8 +1,8 @@
 ---
 created_at: 2026-12-14T18:21:05Z
-updated_at: 2026-12-14T18:21:05Z
+updated_at: 2026-12-14T18:26:31Z
 created_by: claude (opus-5.5) nicksmacbookair
-modified_by: claude (opus-5.5) nicksmacbookair
+modified_by: codex (gpt-6.2-astra) nicksmacbookair
 ---
 
 # VoiceChatAgent Todo
@@ -47,43 +47,43 @@ Markdown only, so there is no lint, test, or build step. Instead:
 
 ### Canon section (6.1)
 
-- [ ] Append the `## VoiceChatAgent` section to the end of `docs/_CANONICAL_RULES.md`, using the wording in PRD 6.1, including the `### VoiceChatAgent flat_export` subsection.
-- [ ] Update the canon's frontmatter: set `updated_at` to the current UTC time and `modified_by` to your author value. Leave `created_at` and `created_by` unchanged.
-- [ ] Check `git diff docs/_CANONICAL_RULES.md`:
+- [x] Append the `## VoiceChatAgent` section to the end of `docs/_CANONICAL_RULES.md`, using the wording in PRD 6.1, including the `### VoiceChatAgent flat_export` subsection.
+- [x] Update the canon's frontmatter: set `updated_at` to the current UTC time and `modified_by` to your author value. Leave `created_at` and `created_by` unchanged.
+- [x] Check `git diff docs/_CANONICAL_RULES.md`:
   - The body changes are only the lines added at the end.
   - The frontmatter changes are only `updated_at` and `modified_by`.
-- [ ] Confirm the section stands alone: it refers to nothing elsewhere in the canon, and nothing elsewhere refers to it.
+- [x] Confirm the section stands alone: it refers to nothing elsewhere in the canon, and nothing elsewhere refers to it.
 
 ### Folder root
 
-- [ ] Create `VoiceChatAgent/.gitignore` containing `flat_export/`.
-- [ ] Create `VoiceChatAgent/AGENTS.md` with the rules in PRD 6.2. State at the top that it applies only to work inside this folder that the operator has directed.
-- [ ] Create `VoiceChatAgent/README.md`. Cover what the folder is, the loop diagram from PRD 5, the folder tree from PRD 7, and the flat_export command.
-- [ ] Create empty folders with a `.gitkeep` file each: `sessions/`, `server_snapshots/`.
+- [x] Create `VoiceChatAgent/.gitignore` containing `flat_export/`.
+- [x] Create `VoiceChatAgent/AGENTS.md` with the rules in PRD 6.2. State at the top that it applies only to work inside this folder that the operator has directed.
+- [x] Create `VoiceChatAgent/README.md`. Cover what the folder is, the loop diagram from PRD 5, the folder tree from PRD 7, and the flat_export command.
+- [x] Create empty folders with a `.gitkeep` file each: `sessions/`, `server_snapshots/`.
 
 ### Voice guide (6.3)
 
-- [ ] `voice_guide/_README.md`: the file map, which files to read for which topic, how to read commit and date lines to judge staleness, and how `reference_docs/` works (PRD 6.5: proposed, historical, verified; code is the authority).
-- [ ] `voice_guide/conversation_guide.md`: summary first and deeper on request, describe diagrams instead of reading them, say when the context does not cover something and add it to the session's open questions. On the first voice reply, ask whether Nick has switched to a lower-cost model.
-- [ ] `voice_guide/session_guide.md`: the session file format and answering rules from PRD 6.7. Include a short example skeleton with all four sections.
-- [ ] `voice_guide/glossary.md`: start with the terms in PRD 6.3. Add more in Phase 2 as they come up.
+- [x] `voice_guide/_README.md`: the file map, which files to read for which topic, how to read commit and date lines to judge staleness, and how `reference_docs/` works (PRD 6.5: proposed, historical, verified; code is the authority).
+- [x] `voice_guide/conversation_guide.md`: summary first and deeper on request, describe diagrams instead of reading them, say when the context does not cover something and add it to the session's open questions. On the first voice reply, ask whether Nick has switched to a lower-cost model.
+- [x] `voice_guide/session_guide.md`: the session file format and answering rules from PRD 6.7. Include a short example skeleton with all four sections.
+- [x] `voice_guide/glossary.md`: start with the terms in PRD 6.3. Add more in Phase 2 as they come up.
 
 ### Workflows (6.8)
 
-- [ ] `workflows/build_context.md`: how to build or refresh `nn12_context/` following PRD 6.4, including the commit-and-date line and the `git log` staleness check.
-- [ ] `workflows/server_snapshot.md`: the read-only commands for the snapshot contents in PRD 6.6, what to leave out, and the branch steps in PRD 6.9, including the accepted nn12prod gap.
-- [ ] `workflows/process_session.md`: answer open questions in place, update `nn12_context/` with lasting facts, mark tasks done, re-run flat_export. Code tasks go to their own branch under normal rules.
+- [x] `workflows/build_context.md`: how to build or refresh `nn12_context/` following PRD 6.4, including the commit-and-date line and the `git log` staleness check.
+- [x] `workflows/server_snapshot.md`: the read-only commands for the snapshot contents in PRD 6.6, what to leave out, and the branch steps in PRD 6.9, including the accepted nn12prod gap.
+- [x] `workflows/process_session.md`: answer open questions in place, update `nn12_context/` with lasting facts, mark tasks done, re-run flat_export. Code tasks go to their own branch under normal rules.
 
 ### Reference docs (6.5)
 
-- [ ] Copy these two files into `VoiceChatAgent/reference_docs/` unchanged. The originals stay in place:
+- [x] Copy these two files into `VoiceChatAgent/reference_docs/` unchanged. The originals stay in place:
   - `docs/20261214_november_26_api_crash_incident_report_v01.md`
   - `docs/20260810_NewsNexus12_database_backup_memory_fix.md`
 
 ### Phase 1 check
 
-- [ ] Run the end-of-phase check. Also stage this feature's PRD, assessment, and todo files in `docs/` (`20261214_voice_chat_agent_*`). These may already be in the baseline. They are the one exception to the baseline rule.
-- [ ] Commit.
+- [x] Run the end-of-phase check. Also stage this feature's PRD, assessment, and todo files in `docs/` (`20261214_voice_chat_agent_*`). These may already be in the baseline. They are the one exception to the baseline rule.
+- [x] Commit.
 
 ## Phase 2: Technical context (Mac agent)
 
