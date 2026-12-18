@@ -1,15 +1,23 @@
 ---
 created_at: 2026-12-14T18:27:56Z
-updated_at: 2026-12-14T18:50:05Z
+updated_at: 2026-12-18T19:02:38Z
 created_by: codex (gpt-6.2-astra) nicksmacbookair
 modified_by: claude (opus-5.5) nicksmacbookair
 ---
 
 # Backup and restore
 
-Inspected commit `ce01cc67607e` · Built 2026-12-14 UTC
+Inspected commit `605f45b1e9e8` · Built 2026-12-18 UTC
 
-Weekly phase 2 invokes db-manager to create a database backup. The exporter writes per-table CSV files and produces a ZIP under the directory configured by PATH_DB_BACKUPS. A restore reads those CSVs in model order after rebuilding the target schema.
+Two code paths create backups, and both write per-table CSV files zipped under the directory configured by PATH_DB_BACKUPS. The portal's backup button runs the export inside the API process. Weekly phase 2 invokes db-manager instead. Neither exporter batches: each loads a whole table into memory and builds one CSV string per table, which is why large backups can exhaust the API's heap. A restore reads those CSVs in model order after rebuilding the target schema, and the restore does import in batches.
+
+| Path | Trigger | Export code | Batched |
+| --- | --- | --- | --- |
+| API | Portal admin backup page → `GET /admin-db/create-database-backup` | `createDatabaseBackupZipFile` in `api/src/modules/adminDb.ts` | No |
+| db-manager | Weekly flow 02 phase 2, or `--create_backup` | `db-manager/src/modules/backup.ts` | No |
+| Restore | `--zip_file` (with `--dry_run` to validate) | `db-manager/src/modules/zipImport.ts` | Yes, 1,000 rows per batch |
+
+The restore prints progress after about 1,000 rows and then every 100,000. That output belongs to the import, not the export.
 
 1. Identify the completed archive and timestamp. Inspect archive integrity and use --zip_file with --dry_run for validation.
 2. For an authorized restore, confirm the intended target database before running the CLI with --zip_file. Real import replaces the schema and loads the CSVs.
@@ -21,4 +29,4 @@ Weekly phase 2 invokes db-manager to create a database backup. The exporter writ
 - The db-manager timer is enabled but inactive, with no next trigger. The cause was not established.
 - nn12prod backup age has not been observed.
 
-Sources: `db-manager/src/modules/backup.ts`, `db-manager/src/modules/zipImport.ts`, `db-manager/src/index.ts`, `voice-chat-agent/server_snapshots/nn12dev.md`.
+Sources: `api/src/modules/adminDb.ts`, `api/src/routes/adminDb.ts`, `portal/src/app/(dashboard)/admin-database/backup/page.tsx`, `ops/src/weekly-flow-02/phases/02_createDatabaseBackup.ts`, `db-manager/src/modules/backup.ts`, `db-manager/src/modules/zipImport.ts`, `db-manager/src/index.ts`, `voice-chat-agent/server_snapshots/nn12dev.md`.

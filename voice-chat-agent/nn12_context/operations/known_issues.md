@@ -1,19 +1,19 @@
 ---
 created_at: 2026-12-14T18:27:56Z
-updated_at: 2026-12-14T18:50:05Z
+updated_at: 2026-12-18T19:02:38Z
 created_by: codex (gpt-6.2-astra) nicksmacbookair
 modified_by: claude (opus-5.5) nicksmacbookair
 ---
 
 # Known gaps
 
-Inspected commit `ce01cc67607e` · Built 2026-12-14 UTC
+Inspected commit `605f45b1e9e8` · Built 2026-12-18 UTC
 
 The canon’s Flask description has drifted from the FastAPI entry point. The API port also differs between the canon’s development note and the current source fallback. Production runtime values need a dated snapshot.
 
 - For Python routing, use worker-python/src/main.py.
 - For API port fallback, use api/src/config/env.ts. For live ports, ask the host agent.
-- Backup memory pressure remains worth investigating: the current exporter still calls findAll per table. The Mac cannot establish current production memory usage or backup success.
+- Backup memory pressure: both exporters, the API's (portal-triggered) and db-manager's, load each whole table and build one CSV string per table. A batched export fix is planned but not implemented. The Mac cannot establish current production memory usage, heap limit or backup success.
 
 ## From the nn12dev snapshot, 2026-12-14 UTC
 
@@ -23,4 +23,4 @@ The canon’s Flask description has drifted from the FastAPI entry point. The AP
 - The code running in each process is not proven to match the checkout commit.
 - Whether these are intentional for a dev host is an open question for Nick.
 
-Sources: `docs/_CANONICAL_RULES.md`, `worker-python/src/main.py`, `api/src/config/env.ts`, `db-manager/src/modules/backup.ts`, `voice-chat-agent/server_snapshots/nn12dev.md`.
+Sources: `api/src/modules/adminDb.ts`, `docs/_CANONICAL_RULES.md`, `worker-python/src/main.py`, `api/src/config/env.ts`, `db-manager/src/modules/backup.ts`, `voice-chat-agent/server_snapshots/nn12dev.md`.

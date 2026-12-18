@@ -1,8 +1,8 @@
 ---
 created_at: 2026-12-14T18:27:56Z
-updated_at: 2026-12-14T18:27:56Z
+updated_at: 2026-12-18T19:02:38Z
 created_by: codex (gpt-6.2-astra) nicksmacbookair
-modified_by: codex (gpt-6.2-astra) nicksmacbookair
+modified_by: claude (opus-5.5) nicksmacbookair
 ---
 
 # Technical context index
@@ -15,12 +15,12 @@ Use this map to locate technical topics. Each row identifies the repository revi
 | --- | --- | --- | --- |
 | NewsNexus12 at a glance | system_overview.md | ce01cc67607e | 2026-12-14 |
 | Repository map | repo_tree.md | ce01cc67607e | 2026-12-14 |
-| API | packages/api.md | ce01cc67607e | 2026-12-14 |
+| API | packages/api.md | 605f45b1e9e8 | 2026-12-18 |
 | Portal | packages/portal.md | ce01cc67607e | 2026-12-14 |
 | Node worker | packages/worker_node.md | ce01cc67607e | 2026-12-14 |
 | Python worker | packages/worker_python.md | ce01cc67607e | 2026-12-14 |
 | Shared database models | packages/db_models.md | ce01cc67607e | 2026-12-14 |
-| Database manager | packages/db_manager.md | ce01cc67607e | 2026-12-14 |
+| Database manager | packages/db_manager.md | 605f45b1e9e8 | 2026-12-18 |
 | Operations coordinator | packages/ops.md | ce01cc67607e | 2026-12-14 |
 | Article data relationships | data/database_schema.md | ce01cc67607e | 2026-12-14 |
 | Article lifecycle | data/data_lifecycle.md | ce01cc67607e | 2026-12-14 |
@@ -32,7 +32,7 @@ Use this map to locate technical topics. Each row identifies the repository revi
 | Mac and server environments | deployment/environments.md | ce01cc67607e | 2026-12-14 |
 | Services and ports | deployment/services_and_ports.md | ce01cc67607e | 2026-12-14 |
 | Production deployment | deployment/deploy_process.md | ce01cc67607e | 2026-12-14 |
-| Backup and restore | deployment/backups_and_recovery.md | ce01cc67607e | 2026-12-14 |
+| Backup and restore | deployment/backups_and_recovery.md | 605f45b1e9e8 | 2026-12-18 |
 | Server agent roles | deployment/server_agents.md | ce01cc67607e | 2026-12-14 |
 | Recorded incidents | operations/incidents.md | ce01cc67607e | 2026-12-14 |
-| Known gaps | operations/known_issues.md | ce01cc67607e | 2026-12-14 |
+| Known gaps | operations/known_issues.md | 605f45b1e9e8 | 2026-12-18 |
