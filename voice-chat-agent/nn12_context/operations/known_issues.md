@@ -1,13 +1,13 @@
 ---
 created_at: 2026-12-14T18:27:56Z
-updated_at: 2026-12-19T16:18:17Z
+updated_at: 2026-12-19T16:36:27Z
 created_by: codex (gpt-6.2-astra) nicksmacbookair
 modified_by: claude (opus-5.5) nicksmacbookair
 ---
 
 # Known gaps
 
-Inspected commit `7158c0355066` · Built 2026-12-19 UTC
+Inspected commit `e2a89743886b` · Built 2026-12-19 UTC
 
 The canon’s Flask description has drifted from the FastAPI entry point. The API port also differs between the canon’s development note and the current source fallback. Production runtime values need a dated snapshot.
 
@@ -23,4 +23,11 @@ The canon’s Flask description has drifted from the FastAPI entry point. The AP
 - The code running in each process is not proven to match the checkout commit.
 - Whether these are intentional for a dev host is an open question for Nick.
 
-Sources: `api/src/modules/adminDb.ts`, `docs/_CANONICAL_RULES.md`, `worker-python/src/main.py`, `api/src/config/env.ts`, `db-manager/src/modules/backup.ts`, `voice-chat-agent/server_snapshots/nn12dev.md`.
+## From the nn12prod snapshot, 2026-12-19 UTC
+
+- ArticleDuplicateAnalyses occupies 214 MB on disk with 0 rows, likely space not reclaimed after deletes. Not investigated.
+- About 326 MiB of swap was in use while the weekly flow was running.
+- The running API's environment and exact Node binary could not be read without elevated access, so its live heap limit is inferred from configuration, not measured.
+- Dev's database size has never been recorded, so data-volume parity rests on backup ZIP sizes.
+
+Sources: `api/src/modules/adminDb.ts`, `docs/_CANONICAL_RULES.md`, `worker-python/src/main.py`, `api/src/config/env.ts`, `db-manager/src/modules/backup.ts`, `voice-chat-agent/server_snapshots/nn12dev.md`, `voice-chat-agent/server_snapshots/nn12prod.md`.

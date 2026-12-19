@@ -1,13 +1,13 @@
 ---
 created_at: 2026-12-14T18:27:56Z
-updated_at: 2026-12-19T16:18:17Z
+updated_at: 2026-12-19T16:36:27Z
 created_by: codex (gpt-6.2-astra) nicksmacbookair
 modified_by: claude (opus-5.5) nicksmacbookair
 ---
 
 # Services and ports
 
-Inspected commit `7158c0355066` · Built 2026-12-19 UTC
+Inspected commit `e2a89743886b` · Built 2026-12-19 UTC
 
 Each service has its own startup command. Ports below describe source defaults or documented development examples. Deployed ports and unit overrides require a host observation.
 
@@ -31,6 +31,17 @@ On December 18 every NewsNexus12 unit on nn12dev was stopped and disabled at boo
 | newsnexus12-db-manager | none | stopped, disabled; timer enabled with no next run |
 | newsnexus-weekly-flow-02 | none | stopped, disabled; timer not installed |
 
-- nn12prod ports have not been observed.
+## nn12prod observed 2026-12-19 UTC
 
-Sources: `api/src/config/env.ts`, `portal/package.json`, `worker-node/src/modules/startup/config.ts`, `worker-python/README.md`, `docs/20260524_NN12PROD_DEPLOYMENT_HERMES_INSTRUCTIONS.md`, `voice-chat-agent/server_snapshots/nn12dev.md`.
+All four runtime units were running and enabled at boot. The weekly flow timer is installed and enabled, scheduled Fridays at 05:00 America/Los_Angeles, and a run was in progress when observed. Prod ports were not recorded.
+
+| Unit | State (Dec 19) |
+| --- | --- |
+| newsnexus12-api | running, enabled |
+| newsnexus12-portal | running, enabled |
+| newsnexus12-worker-node | running, enabled |
+| newsnexus12-worker-python | running, enabled |
+| newsnexus12-db-manager | stopped, disabled; weekly flow calls db-manager directly |
+| newsnexus-weekly-flow-02 | timer enabled; run in progress |
+
+Sources: `api/src/config/env.ts`, `portal/package.json`, `worker-node/src/modules/startup/config.ts`, `worker-python/README.md`, `docs/20260524_NN12PROD_DEPLOYMENT_HERMES_INSTRUCTIONS.md`, `voice-chat-agent/server_snapshots/nn12dev.md`, `voice-chat-agent/server_snapshots/nn12prod.md`.
