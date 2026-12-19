@@ -1,13 +1,13 @@
 ---
 created_at: 2026-12-14T18:27:56Z
-updated_at: 2026-12-18T19:02:38Z
+updated_at: 2026-12-19T16:18:17Z
 created_by: codex (gpt-6.2-astra) nicksmacbookair
 modified_by: claude (opus-5.5) nicksmacbookair
 ---
 
 # Backup and restore
 
-Inspected commit `605f45b1e9e8` · Built 2026-12-18 UTC
+Inspected commit `7158c0355066` · Built 2026-12-19 UTC
 
 Two code paths create backups, and both write per-table CSV files zipped under the directory configured by PATH_DB_BACKUPS. The portal's backup button runs the export inside the API process. Weekly phase 2 invokes db-manager instead. Neither exporter batches: each loads a whole table into memory and builds one CSV string per table, which is why large backups can exhaust the API's heap. A restore reads those CSVs in model order after rebuilding the target schema, and the restore does import in batches.
 
@@ -23,10 +23,11 @@ The restore prints progress after about 1,000 rows and then every 100,000. That 
 2. For an authorized restore, confirm the intended target database before running the CLI with --zip_file. Real import replaces the schema and loads the CSVs.
 3. Check imported tables, skipped files and resulting counts. Snapshot the latest completed backup age separately for each host.
 
-## nn12dev observed 2026-12-14 UTC
+## nn12dev observed 2026-12-18 UTC
 
-- The newest local backup was from 2026-11-09, about 35 days old. It passed a read-only ZIP integrity check. No restore was tested.
-- The db-manager timer is enabled but inactive, with no next trigger. The cause was not established.
+- The newest local backup is still from 2026-11-09, about 39 days old: 93.6 MB zipped, 27 CSV tables. It passed a read-only ZIP integrity check. No restore was tested.
+- The db-manager timer is enabled but inactive, scheduled daily at 23:00 with no next trigger. The cause was not established.
+- The compiled code on disk matches the source: the API's built backup route and exporter, and db-manager's built exporter, both load whole tables. Exact build revision is unknown.
 - nn12prod backup age has not been observed.
 
 Sources: `api/src/modules/adminDb.ts`, `api/src/routes/adminDb.ts`, `portal/src/app/(dashboard)/admin-database/backup/page.tsx`, `ops/src/weekly-flow-02/phases/02_createDatabaseBackup.ts`, `db-manager/src/modules/backup.ts`, `db-manager/src/modules/zipImport.ts`, `db-manager/src/index.ts`, `voice-chat-agent/server_snapshots/nn12dev.md`.
