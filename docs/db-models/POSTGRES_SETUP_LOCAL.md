@@ -186,6 +186,10 @@ PG_SCHEMA=public
 
 To avoid Jest-worker races, each test-running package has its own test database. The test harness sets `PG_DATABASE=newsnexus_test_<package>` per-suite; no shared test DB. See §5.3 of the transition plan for details.
 
+Test setup refuses to drop a database unless its name starts with `newsnexus_test_`. The API tests always use `newsnexus_test_api` and ignore any `PG_DATABASE` override.
+
+`newsnexus_app` has `CONNECT` on the test databases but cannot read their tables. That is expected. The tests connect as `newsnexus_boot`, and every run drops and recreates the database, which removes table-level grants and default privileges set in step 2. Do not add grants for `newsnexus_app` on the test databases; nothing uses them.
+
 ## 5. Sanity checks
 
 From the repo root:
