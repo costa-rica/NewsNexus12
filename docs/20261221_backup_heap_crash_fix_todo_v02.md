@@ -1,6 +1,6 @@
 ---
 created_at: 2026-12-21T21:11:11Z
-updated_at: 2026-12-21T21:21:36Z
+updated_at: 2026-12-21T21:22:42Z
 created_by: claude (opus-5.5) nicksmacbookair
 modified_by: claude (opus-5.5) nicksmacbookair
 ---
@@ -117,32 +117,32 @@ Covers sections 1, 2, 3, and 7. Export changes are in `db-manager/src/modules/ba
 
 Covers section 4. Work in `db-manager/src/modules/dryRunValidator.ts`.
 
-- [ ] Read `manifest.json` from the ZIP. If it is missing, report "counts not verified" and keep the existing result.
-- [ ] If the manifest is present but cannot be read, or its version is not 1, fail the dry run.
-- [ ] Run the count check only after the import child exits successfully, and before the scratch database is dropped.
-- [ ] Call `initModels()` in the validator before looking up tables. `db-manager/src/index.ts` returns from the ZIP dry run before it calls `initModels()`.
-- [ ] Open a separate Sequelize connection to the scratch database using the same `PG_` settings, including `PG_SSL`. Never count through the shared `sequelize`, because it points at the live database.
-- [ ] Get each table name from the model's `getTableName()`. It returns an object with `tableName` and `schema`, not a string. Quote both names.
-- [ ] Run `SELECT COUNT(*)` for every manifest model, including those with zero rows. Convert the returned string to a number.
-- [ ] Treat a manifest model with no matching db-models export as a mismatch.
-- [ ] Add the check result and any mismatches to `DryRunResult`, and print model, expected count, and actual count for each mismatch.
-- [ ] Set `success` to false on any mismatch or query error. The CLI already turns that into exit code 1.
-- [ ] Close the scratch connection in a `finally` block before `dropdb`, which fails while a connection is open.
+- [x] Read `manifest.json` from the ZIP. If it is missing, report "counts not verified" and keep the existing result.
+- [x] If the manifest is present but cannot be read, or its version is not 1, fail the dry run.
+- [x] Run the count check only after the import child exits successfully, and before the scratch database is dropped.
+- [x] Call `initModels()` in the validator before looking up tables. `db-manager/src/index.ts` returns from the ZIP dry run before it calls `initModels()`.
+- [x] Open a separate Sequelize connection to the scratch database using the same `PG_` settings, including `PG_SSL`. Never count through the shared `sequelize`, because it points at the live database.
+- [x] Get each table name from the model's `getTableName()`. It returns an object with `tableName` and `schema`, not a string. Quote both names.
+- [x] Run `SELECT COUNT(*)` for every manifest model, including those with zero rows. Convert the returned string to a number.
+- [x] Treat a manifest model with no matching db-models export as a mismatch.
+- [x] Add the check result and any mismatches to `DryRunResult`, and print model, expected count, and actual count for each mismatch.
+- [x] Set `success` to false on any mismatch or query error. The CLI already turns that into exit code 1.
+- [x] Close the scratch connection in a `finally` block before `dropdb`, which fails while a connection is open.
 
 ### Tests in a new `db-manager/tests/modules/dryRunValidator.test.ts`
 
-- [ ] Matching counts pass, including an empty table.
-- [ ] A short table fails even though the import child exits with 0.
-- [ ] An unknown model, a query error, and an unreadable manifest each fail.
-- [ ] A ZIP without a manifest keeps the import's result and reports counts as not verified.
-- [ ] The scratch connection closes before the database is dropped, on success and on failure.
-- [ ] Count queries use the scratch database name, not `PG_DATABASE`.
+- [x] Matching counts pass, including an empty table.
+- [x] A short table fails even though the import child exits with 0.
+- [x] An unknown model, a query error, and an unreadable manifest each fail.
+- [x] A ZIP without a manifest keeps the import's result and reports counts as not verified.
+- [x] The scratch connection closes before the database is dropped, on success and on failure.
+- [x] Count queries use the scratch database name, not `PG_DATABASE`.
 
 ### Checks
 
-- [ ] `npm test --workspace @newsnexus/db-manager`
-- [ ] `npm run build --workspace @newsnexus/db-manager`
-- [ ] Commit phase 3.
+- [x] `npm test --workspace @newsnexus/db-manager`
+- [x] `npm run build --workspace @newsnexus/db-manager`
+- [x] Commit phase 3.
 
 ## Phase 4: API uses the shared exporter
 
