@@ -1,8 +1,8 @@
 ---
 created_at: 2026-05-24
-updated_at: 2026-08-29T22:32:17Z
+updated_at: 2026-12-21T23:31:58Z
 created_by: hermes (gpt-5.5)
-modified_by: codex (gpt-5.6) nicksmacbookair
+modified_by: claude (opus-5.5) nicksmacbookair
 ---
 
 # nn12prod deployment instructions for Hermes
@@ -185,12 +185,17 @@ Rules:
 Optional test gate only if a safe throwaway test database is configured:
 
 ```bash
-bash -lc 'set -a; source db-manager/.env; set +a; PG_DATABASE=newsnexus_test_api_prod_deploy NODE_ENV=test npm test --workspace newsnexus12api -- --runInBand tests/analysis/ai-approver-v02.routes.test.ts'
+bash -lc 'set -a; source db-manager/.env; set +a; NODE_ENV=test npm test --workspace newsnexus12api -- --runInBand tests/analysis/ai-approver-v02.routes.test.ts'
 
 bash -lc 'set -a; source db-manager/.env; set +a; PG_DATABASE=newsnexus_test_worker_prod_deploy NODE_ENV=test npm test --workspace newsnexus12-worker-node -- --runInBand'
 
 bash -lc 'set -a; source db-manager/.env; set +a; PG_DATABASE=newsnexus_test_dbm_prod_deploy NODE_ENV=test npm test --workspace @newsnexus/db-manager -- --runInBand'
 ```
+
+Database targets for these commands:
+
+- API tests ignore `PG_DATABASE`. They always drop and recreate `newsnexus_test_api`, so no override is needed or honored.
+- worker-node and db-manager tests drop and recreate the database `PG_DATABASE` names. Their setup refuses any name that does not start with `newsnexus_test_`, so keep the overrides above.
 
 If these fail because local test database roles or permissions are missing, report the exact failure. Do not modify production-like databases to make tests pass unless Nick explicitly approves that action.
 
