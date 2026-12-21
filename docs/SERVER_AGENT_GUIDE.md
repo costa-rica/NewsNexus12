@@ -1,8 +1,8 @@
 ---
 created_at: 2026-12-21T20:05:35Z
-updated_at: 2026-12-21T20:21:19Z
+updated_at: 2026-12-21T20:37:15Z
 created_by: hermes (gpt-6.1-sol) nws-nn12dev
-modified_by: hermes (gpt-6.1-sol) nws-nn12dev
+modified_by: hermes (gpt-6.1-sol) nws-nn12prod
 ---
 
 # Server agent guide
@@ -10,7 +10,7 @@ modified_by: hermes (gpt-6.1-sol) nws-nn12dev
 ## Verification scope
 
 - Restore procedure: verified on nn12dev (`nws-nn12dev`) on December 21, 2026. The added port/app-role guards use values verified during that restore; the revised procedure has not been rerun.
-- Production verification: pending. Production host, database, authentication, permissions, services, and restore behavior require independent verification and authorization before using any dev commands there.
+- Production read-only verification: completed December 21, 2026 on `nws-nn12prod`; see Part 3 for evidence, differences, and limits. Production restore behavior and service-control execution remain unverified and require separate authorization.
 - Part 1 contains reusable nn12dev instructions. Part 2 records the December 21 restore; its observations are historical, not current-state guarantees.
 - This revision changes documentation only; no runtime operations were performed.
 
@@ -215,7 +215,7 @@ systemctl is-active newsnexus12-api.service
 - Generic `sudo -n true` may fail despite approved service commands working. Test the exact allowed command, not generic sudo availability.
 - Do not alter sudoers or service registration just to bypass a failure. The documented permission-update helper is `/home/nick/update-nick-systemctl.sh`; its use requires separate scope and authorization.
 
-TSM also exposes the following established control route, source-verified on nn12dev; production verification remains pending:
+TSM also exposes the following established control route, source-verified on nn12dev; production control-route execution remains unverified:
 
 ```bash
 # With the short-lived TOKEN above, and only after verifying machine identity:
@@ -227,7 +227,7 @@ curl --fail-with-body -sS -X POST -H "Authorization: Bearer $TOKEN" \
 - TSM requires the exact service filename in the local machine's `servicesArray` and the matching per-action sudo rule.
 - Verify registered filenames with GET `/services`; the verified nn12dev portal unit is `newsnexus12-portal.service`, not `newsnexus12-web.service`.
 - GET `/services/logs/:name` uses the registered service name and reads its configured log; source/docs verified, not called here. Avoid publishing raw logs or environments.
-- Local TSM controls this host. For another machine, first verify its registered network API URL, identity, services, and permissions. Production endpoint and control behavior remain unverified.
+- Local TSM controls this host. For another machine, first verify its registered network API URL, identity, services, and permissions. Production authenticated endpoint and control behavior remain unverified; Part 3 records host-level read-only checks.
 
 ## Part 2 — December 21, 2026 nn12dev execution record
 
@@ -283,7 +283,7 @@ curl --fail-with-body -sS -X POST -H "Authorization: Bearer $TOKEN" \
 - Runtime grants verified: schema USAGE, all four DML privileges on each of 32 tables, and USAGE/SELECT/UPDATE on each of 32 sequences. No missing table privileges. Bootstrap-owned default table/sequence grants also include `newsnexus_app`.
 - At restore completion, all four runtime apps were inactive; db-manager was inactive and was not controlled. No backup or backup crash test was performed.
 - Importer emitted its existing normalization warnings for dates, booleans, integers, floats, nullable strings, and JSON. Row-count parity is not byte-for-byte data fidelity; normalized fields can differ from CSV text.
-- No restore blockers remained at completion. Production verification remains pending.
+- No dev restore blockers remained at completion. See Part 3 for the separately scoped production read-only verification.
 
 #### Imported CSVs and verified row counts
 
@@ -347,4 +347,75 @@ Observed: active TSM API, Linux user `nick`, working directory `TheServerManager
 - The equivalent in-memory Node token/fetch inspection path was exercised successfully without publishing JWTs or secrets.
 - The restore stopped all four previously active runtime apps through direct, command-specific passwordless sudo. The TSM control route was source-verified, not exercised for service changes.
 - Direct starts were subsequently exercised in the separately authorized website-check follow-up, in worker-python, worker-node, API, then portal order.
-- Production verification remains pending.
+- Production read-only findings are recorded in Part 3; production restore/control execution remains unverified.
+
+## Part 3 — Production read-only verification — December 21, 2026
+
+### Authorization, time, and repository safety
+
+- Host: `nws-nn12prod`; evidence collected from `2026-12-21T20:34:08Z` through the final service snapshot at `2026-12-21T20:35:34Z`. These are point-in-time observations, not continuing health guarantees.
+- Nick authorized read-only production checks and publication of this guide only, directly to `main`. No application code/configuration changes, database modifications, backups, restores, builds, package installs, or service interruptions were authorized or performed.
+- Before pulling, `main` was clean at `688c923fa1bcb9505430111653422d00a9768341`. Fetch showed three incoming commits and no local divergence.
+- `git diff --name-status HEAD origin/main` showed only Markdown under `docs/`: this guide and eight archived voice-chat documents. The documentation-only gate passed before `git pull --ff-only origin main` advanced to `e9b676aaf6f732b517c71de2c5119e999fba3729`.
+- Read `AGENTS.md`, all of `docs/_CANONICAL_RULES.md`, this guide, db-manager README, and relevant source/compiled excerpts. No application entrypoint, ORM initialization, restore CLI, or scratch-database validator was executed.
+
+### Host, Linux identity, and file access
+
+- `hostname`: `nws-nn12prod`. `id`: `nick`, uid/gid `1000`, supplemental group `limited_user` (gid `988`), among other groups. No Linux-user switch was attempted.
+- `namei -l` verified traversal to `db-manager/dist/index.js`: shared application directories are group-accessible, mode `2770`. Actual file reads and `fs.accessSync` succeeded as `nick`.
+- `db-manager/.env`, `dist/index.js`, `dist/modules/zipImport.js`, and `dist/config/logger.js`: `nick:limited_user`, mode `660`, readable. Credentials were loaded locally; only selected nonsecret connection fields were printed.
+- Configured log directory `/home/limited_user/logs`: `limited_user:limited_user`, mode `2770`; read/write/traverse permission checks passed.
+- Configured log `/home/limited_user/logs/NewsNexus12DbManager.log`: `limited_user:limited_user`, mode `660`; read/write permission checks passed. No test write or logger initialization was performed.
+- `/tmp`: `root:root`, mode `1777`; permission checks passed. `df -h` reported approximately `133G` available on the shared root filesystem. This is not an extraction-capacity calculation for a selected archive.
+- Dev's example `/home/nick/db_backup_202612181300285.zip` does not exist here. No production restore input was selected, opened, validated, or created; archive CRC, contents, readability, size, and restore parity remain unverified.
+
+### PostgreSQL connection, PG_PORT, and PG_APP_ROLE
+
+Credentials came from existing package `.env` files using `dotenv.parse`, not application startup. A standalone `pg.Client` connected with startup options `default_transaction_read_only=on`, `statement_timeout=5000`, and `lock_timeout=1000`; each connection used `BEGIN READ ONLY` and `ROLLBACK`.
+
+- All four connections succeeded: db-manager as `newsnexus_boot`; API, worker-node, and worker-python each as `newsnexus_app`. `current_user` and `session_user` matched the configured role on each connection.
+- Each file specifies `PG_HOST=localhost`, `PG_PORT=5432`, and `PG_DATABASE=newsnexus_prod`. Server observations independently returned address `127.0.0.1`, port `5432`, and database `newsnexus_prod`.
+- `db-manager/.env` explicitly specifies `PG_APP_ROLE=newsnexus_app`. The three checked runtime environment files specify `PG_USER=newsnexus_app` and do not contain `PG_APP_ROLE`.
+- Server version: PostgreSQL `16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)`. `transaction_read_only` returned `on` for every verification transaction.
+- Successful authentication verifies these current credentials from Linux `nick`; it does not inspect `pg_hba.conf`, establish its exact matching rule, or prove the environment currently loaded by already-running services.
+- The production and dev host/port/database field spellings are identical but identify separate hosts. Keep the explicit hostname guard; Part 1's restore commands remain dev-only.
+
+### Schema ownership and effective grants
+
+Catalog queries used `pg_database`, `pg_namespace`, `pg_roles`, `pg_class`, and `pg_default_acl`, with `has_database_privilege`, `has_schema_privilege`, `has_table_privilege`, and `has_sequence_privilege`. No application table contents or exact row counts were queried.
+
+- Database owner: `postgres`. `newsnexus_boot` has effective database CONNECT and CREATE privileges.
+- `public` owner: `newsnexus_boot`; effective USAGE/CREATE are true for that role. Schema ACL: bootstrap role has USAGE/CREATE; app role has USAGE only.
+- `newsnexus_boot`: login enabled, not superuser, CREATEDB true, CREATEROLE false. `newsnexus_app`: login enabled, not superuser, CREATEDB/CREATEROLE false.
+- All `32` public ordinary tables and `32` public sequences are owned by `newsnexus_boot`.
+- `newsnexus_app`: effective schema USAGE true, CREATE false. All 32 tables have SELECT/INSERT/UPDATE/DELETE; all 32 sequences have USAGE/SELECT/UPDATE. Missing privilege counts: zero for both categories.
+- Existing `public` default privileges for objects created by `newsnexus_boot` grant app-role table SELECT/INSERT/UPDATE/DELETE and sequence USAGE/SELECT/UPDATE. These defaults are creator-specific, not guarantees for objects created by other roles.
+- These findings match the dev ownership/grant pattern in Part 2. Ownership and grants are prerequisites, not proof that a production schema replacement will succeed; no DDL, DML, sequence reset, or privilege change was attempted.
+
+### Restore tooling: inspected, never invoked
+
+- Node `v24.22.3`; Python `3.11.15`. `psql` and `pg_restore` are installed, both version `16.16`. `unzip` was not found on the current PATH; no package was installed.
+- Dependency resolution from db-manager succeeded for `dotenv`, `pg`, `adm-zip`, `csv-parser`, `sequelize`, and `@newsnexus/db-models`. Models resolve to existing `db-models/dist/index.js`; resolution does not execute the models or prove import compatibility.
+- Existing `db-manager/dist/index.js`, importer, and logger artifacts are dated November 15, 2026. Artifact timestamps are not an exact build identity or proof of source/dist equivalence.
+- Compiled `db-models/dist/models/_connection.js:34–40` reads `PG_HOST`, `PG_PORT` (default 5432), `PG_DATABASE`, `PG_USER`, and schema settings. It was read, not imported.
+- Compiled `db-manager/dist/modules/zipImport.js:462–479` contains public-schema drop/recreation, model sync, and conditional `PG_APP_ROLE` table/sequence/default grants. Presence verifies the implementation exists, not its execution or restore correctness.
+- Important production mismatch: `newsnexus12-db-manager.service` has working directory `db-manager` and `ExecStart=/usr/bin/node index.js`, but that root `index.js` is absent. The readable CLI artifact is `dist/index.js`. Do not start this unit as a restore path; reconcile it only under separate authorization.
+- No CLI invocation, including no-flag status or `--dry_run`, was used. The entrypoint imports the logger/models and can initialize schema; a scratch restore also writes a database. Neither is an acceptable read-only permission check.
+
+### Service-control permissions without exercising controls
+
+- `sudo -n -l` succeeded. Its installed rules explicitly list NOPASSWD `/usr/bin/systemctl` start/stop/status/enable/disable for each of `newsnexus12-api.service`, `newsnexus12-worker-node.service`, `newsnexus12-portal.service`, `newsnexus12-worker-python.service`, and `newsnexus12-db-manager.service`.
+- No command-specific NOPASSWD restart rule is listed for those five units. A separate `(ALL : ALL) ALL` entry exists; it is not evidence of passwordless arbitrary commands. TSM has a separate explicit restart rule.
+- Read-only inspection of `/home/nick/nick-systemctl.csv` corroborated the five-unit action inventory. No sudoers/helper changes were made. Listing permissions is not an executed-control test or a promise of future success.
+- `systemctl show` observed all four runtime units active as Linux `limited_user`, and db-manager inactive as `limited_user`. Runtime MainPIDs: API `895782`, worker-node `255236`, portal `255028`, worker-python `1873126` at the final evidence snapshot.
+- `tsm-api.service` was active as `nick`, working directory `/home/limited_user/applications/TheServerManager/api`, `NoNewPrivileges=no`; `ss -ltn` observed port `8000` listening. Listener and unit state do not establish authenticated API health.
+- No start, stop, restart, reload, enable, disable, daemon-reload, or service-control HTTP call was issued. Units were inspected only; no runtime health or end-to-end service-control test was performed.
+
+### Differences from dev and remaining limits
+
+- Host identity differs; the verified Linux operator, database endpoint spelling, bootstrap/app-role split, ownership, and current grants match dev's recorded pattern. This establishes database ownership/grant parity, not complete filesystem or service-user access parity, data parity, or restore certification. Effective file access checks in this section apply only to Linux `nick`.
+- Production TSM docs exist at `docs/TheServerManagerOverview.md` and `docs/SERVER_INTERACTIONS.md`. Dev's `docs/The_Server_Manager_Overview.md` and `docs/Agent_Server_Access.md` are absent here. The statement in Part 1 about missing older names applies only to dev.
+- Read the production TSM overview and relevant server-interaction sections. No bearer token was minted and no TSM endpoint was called. Production machine registration, authenticated identity, service list, log routes, and control-route behavior remain unverified.
+- Dev's example archive and host-local restore-verification artifacts are not portable prerequisites. No production archive validation, extraction, restore, counts/parity check, restore fidelity test, or backup crash test was performed.
+- The inactive db-manager unit's missing entrypoint remains an unresolved production tooling issue. Application code/configuration and service definitions were deliberately left unchanged.
+- Future production maintenance requires its own authorization, target/archive confirmation, fresh privilege checks, backup policy, service boundary, and post-restore validation. This section grants no permission to reuse dev's destructive commands on production.
