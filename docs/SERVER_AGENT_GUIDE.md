@@ -1,0 +1,308 @@
+---
+created_at: 2026-12-21T20:05:35Z
+updated_at: 2026-12-21T20:11:21Z
+created_by: hermes (gpt-6.1-sol) nws-nn12dev
+modified_by: hermes (gpt-6.1-sol) nws-nn12dev
+---
+
+# Server agent guide
+
+## Scope and safety boundary
+
+- Verified on `nws-nn12dev`, December 21, 2026, using local configuration, PostgreSQL catalog queries, systemd, TheServerManager (TSM), and an actual ZIP restore.
+- Dev uses `localhost:5432/newsnexus_prod`. The production-looking database name does not identify the host. Never authorize maintenance from the database name alone.
+- Nick explicitly authorized replacing disposable dev data without a new backup or further confirmation.
+- This procedure replaces the public schema and its data, not the PostgreSQL database object. No separate `DROP DATABASE` is needed.
+- Stop before the backup crash test. Do not call `/admin-db/create-database-backup`, run `--create_backup`, or reproduce heap exhaustion.
+- Production host, database, authentication, permissions, service configuration, and restore behavior are unverified by this task. Do not apply these dev commands to production without independent verification and authorization.
+
+## Repository and authority
+
+```bash
+cd /home/limited_user/applications/NewsNexus12
+git status --short --branch
+git fetch origin main
+git pull --ff-only origin main
+git rev-parse HEAD origin/main
+```
+
+- Read `AGENTS.md`, all of `docs/_CANONICAL_RULES.md`, and `db-manager/README.md` first.
+- Read `db-manager/src/index.ts`, `src/modules/zipImport.ts`, and `src/config/logger.ts` for import order, schema replacement, grants, and logging behavior; the command executes existing `dist/` artifacts.
+- Baseline worktree was clean. Main was fast-forwarded, including the operator-requested second pull, to `688c923fa1bcb9505430111653422d00a9768341` before restoration and guide creation.
+- No package installation, application code changes, builds, Jest, or scratch-database tests were required.
+- The fixed filename and direct-to-main publication are operator instructions overriding the default filename/branch conventions.
+
+## Verified identities and permissions
+
+| Layer | Observed value | Meaning |
+|---|---|---|
+| Host | `nws-nn12dev` | Confirmed with `hostname` and TSM `/machines/name` |
+| Linux operator | `nick`, uid 1000 | Actual restore execution identity |
+| Supplemental group | `limited_user` | Allows access to shared app files and logs |
+| PostgreSQL endpoint | `localhost:5432/newsnexus_prod`, server address `127.0.0.1` | Local dev target |
+| Restore role | `newsnexus_boot` | Configured in `db-manager/.env`; not a superuser; has CREATEDB |
+| Database owner | `postgres` | Ownership is not changed by schema restore |
+| Public schema owner | `newsnexus_boot` | Can drop/recreate its schema; database CREATE privilege verified |
+| Runtime role | `newsnexus_app` | API and both workers use this role and the same endpoint/database |
+| Runtime Linux user | `limited_user` | All four NewsNexus runtime units |
+| TSM Linux user | `nick` | Active `tsm-api.service` |
+
+- `db-manager/.env`: `nick:limited_user`, mode `660`.
+- Existing `db-manager/dist/index.js`: `nick:limited_user`, mode `660`, read by Node.
+- `/home/limited_user/logs`: `limited_user:limited_user`, mode `2770`.
+- `NewsNexus12DbManager.log`: `limited_user:limited_user`, mode `660`; write access verified as `nick`.
+- ZIP: `nick:nick`, mode `664`; `/home/nick` is mode `750`. Readability of a file does not imply another Linux user can traverse its parent directory.
+- First restore attempt uses `nick`; do not assume `limited_user` is necessary just because runtime services use it.
+- Do not print passwords, JWT secrets, complete environments, or raw application data. Load credentials locally from the existing environment file.
+
+### Read-only database preflight
+
+Run from `db-manager/`. This uses the same dotenv/pg dependencies as the installed tooling without printing the password:
+
+```bash
+node - <<'JS'
+require('dotenv').config({quiet:true});
+const {Client}=require('pg');
+(async()=>{
+  const c=new Client({host:process.env.PG_HOST,port:process.env.PG_PORT,
+    database:process.env.PG_DATABASE,user:process.env.PG_USER,
+    password:process.env.PG_PASSWORD});
+  await c.connect();
+  for(const sql of [
+    'SELECT current_database(),current_user,inet_server_addr(),inet_server_port()',
+    "SELECT datname,pg_get_userbyid(datdba) owner,has_database_privilege(current_user,oid,'CREATE') can_create_schema FROM pg_database WHERE datname=current_database()",
+    "SELECT nspname,pg_get_userbyid(nspowner) owner,has_schema_privilege(current_user,oid,'USAGE') usage,has_schema_privilege(current_user,oid,'CREATE') can_create FROM pg_namespace WHERE nspname='public'",
+    'SELECT rolname,rolsuper,rolcreatedb FROM pg_roles WHERE rolname=current_user'
+  ]) console.log((await c.query(sql)).rows);
+  await c.end();
+})().catch(e=>{console.error(e.message);process.exitCode=1});
+JS
+```
+
+If the configured role does not own the public schema or lacks database CREATE privilege, stop before replacement. Have the database administrator reconcile the exact target's ownership/grants. CREATEDB alone does not grant permission to drop another role's database.
+
+## ZIP validation
+
+- Input: `/home/nick/db_backup_202612181300285.zip`.
+- Size: `282611898` bytes; uncompressed entries: `920419444` bytes.
+- SHA-256: `5c909de3dd32dd6684bc85a903702340af3b487ba9d29c8ed6732240075ac5fc`.
+- Python `ZipFile.testzip()` returned `None`: all entry CRCs passed.
+- Archive has 27 CSV files and `manifest.json`, 28 entries total.
+- Disk check showed 120 GiB available before extraction/import.
+- ZIP readability and CRC validation are not proof of relational integrity or exact restoration; compare CSV and database counts afterward.
+
+```bash
+python3 - <<'PY'
+import csv, hashlib, io, pathlib, sys, zipfile
+csv.field_size_limit(sys.maxsize)
+p=pathlib.Path('/home/nick/db_backup_202612181300285.zip')
+with zipfile.ZipFile(p) as z:
+    assert z.testzip() is None, 'ZIP CRC failure'
+    for n in z.namelist():
+        if n.endswith('.csv'):
+            with io.TextIOWrapper(z.open(n), encoding='utf-8-sig', newline='') as f:
+                print(n, sum(1 for _ in csv.DictReader(f)))
+print('sha256', hashlib.file_digest(p.open('rb'), 'sha256').hexdigest())
+PY
+```
+
+Use a CSV parser, not line counts: article/content fields can contain embedded newlines.
+
+## Restore command and service boundary
+
+The actual restore was launched as `nick` from `db-manager/`, with output captured outside the repository. All four runtime services were active before maintenance. Their stop commands succeeded using command-specific passwordless sudo.
+
+```bash
+set -euo pipefail
+cd /home/limited_user/applications/NewsNexus12/db-manager
+[ "$(hostname)" = nws-nn12dev ]
+[ "$(id -un)" = nick ]
+node - <<'JS'
+require('dotenv').config({quiet:true});
+if(process.env.PG_DATABASE!=='newsnexus_prod' ||
+   process.env.PG_HOST!=='localhost' ||
+   process.env.PG_USER!=='newsnexus_boot') process.exit(1);
+JS
+for unit in newsnexus12-api.service newsnexus12-worker-node.service \
+  newsnexus12-portal.service newsnexus12-worker-python.service; do
+  sudo -n /usr/bin/systemctl stop "$unit"
+done
+for unit in newsnexus12-api.service newsnexus12-worker-node.service \
+  newsnexus12-portal.service newsnexus12-worker-python.service; do
+  state=$(systemctl is-active "$unit" || true)
+  printf '%s %s\n' "$unit" "$state"
+  [ "$state" = inactive ]
+done
+node dist/index.js --zip_file /home/nick/db_backup_202612181300285.zip \
+  > /home/nick/nn12dev-restore-20261221.log 2>&1
+```
+
+- Import extracts into a temporary directory, drops/recreates `public`, syncs models, reapplies `PG_APP_ROLE` table/sequence/default grants, imports recognized CSVs in model load order, resets sequences, and emits status.
+- Import uses batches of 1,000 and may skip orphaned foreign-key rows; a zero exit code alone is insufficient to assert exact CSV parity.
+- Empty recognized CSVs are not listed as imported tables by the tool. Non-CSV `manifest.json` is not an unmatched-model CSV.
+- Runtime services remain stopped at this task's boundary. Do not restart them or trigger the backup crash test automatically.
+- `newsnexus12-db-manager.service` is a maintenance CLI unit, not a required long-running app; it was not started, stopped, or refreshed.
+
+## Restore results
+
+- Actual CLI: first attempt as Linux `nick`, PostgreSQL `newsnexus_boot`; exit code `0`. No fallback to `limited_user`, passwordless user switch, log override, or permission change was needed.
+- Import started at 20:03:55 UTC; schema grants were reapplied at 20:04:05; import summary at 20:10:24; status summary at 20:10:25.
+- Tool reported `Imported 1833100 records across 27 tables`.
+- Independent read-only PostgreSQL counts completed at 20:10:35 UTC. All 27 CSV counts matched their physical tables; total `1,833,100` rows across 32 public tables.
+- Skipped CSV files: none. Orphan-row skips: none reported. `manifest.json` is non-CSV metadata and is not imported as a table.
+- Runtime grants verified: schema USAGE, all four DML privileges on each of 32 tables, and USAGE/SELECT/UPDATE on each of 32 sequences. No missing table privileges. Bootstrap-owned default table/sequence grants also include `newsnexus_app`.
+- All four runtime apps remain inactive. db-manager remains inactive and was not controlled. No backup or backup crash test was performed.
+- Importer emitted its existing normalization warnings for dates, booleans, integers, floats, nullable strings, and JSON. Row-count parity is not byte-for-byte data fidelity; normalized fields can differ from CSV text.
+- No restore blockers remain. Production restore behavior remains unverified.
+
+### Imported CSVs and verified row counts
+
+| CSV | PostgreSQL table | CSV rows | Database rows |
+|---|---|---:|---:|
+| `AiApproverArticlePredictionV02.csv` | `AiApproverArticlePredictionsV02` | 64,722 | 64,722 |
+| `AiApproverPromptVersionV02.csv` | `AiApproverPromptVersionsV02` | 1 | 1 |
+| `AiApproverRunV02.csv` | `AiApproverRunsV02` | 43 | 43 |
+| `Article.csv` | `Articles` | 294,983 | 294,983 |
+| `ArticleApproved.csv` | `ArticleApproveds` | 12,967 | 12,967 |
+| `ArticleContents02.csv` | `ArticleContents02` | 136,057 | 136,057 |
+| `ArticleEntityWhoCategorizedArticleContract.csv` | `ArticleEntityWhoCategorizedArticleContracts` | 455,422 | 455,422 |
+| `ArticleEntityWhoCategorizedArticleContracts02.csv` | `ArticleEntityWhoCategorizedArticleContracts02` | 525 | 525 |
+| `ArticleIsRelevant.csv` | `ArticleIsRelevants` | 205,008 | 205,008 |
+| `ArticleReportContract.csv` | `ArticleReportContracts` | 13,013 | 13,013 |
+| `ArticleReviewed.csv` | `ArticleRevieweds` | 151 | 151 |
+| `ArticleStateContract.csv` | `ArticleStateContracts` | 13,610 | 13,610 |
+| `ArticleStateContract02.csv` | `ArticleStateContracts02` | 186,385 | 186,385 |
+| `ArticlesApproved02.csv` | `ArticlesApproved02` | 105 | 105 |
+| `ArtificialIntelligence.csv` | `ArtificialIntelligences` | 7 | 7 |
+| `EntityWhoCategorizedArticle.csv` | `EntityWhoCategorizedArticles` | 7 | 7 |
+| `EntityWhoFoundArticle.csv` | `EntityWhoFoundArticles` | 15 | 15 |
+| `Keyword.csv` | `Keywords` | 705 | 705 |
+| `NewsApiRequest.csv` | `NewsApiRequests` | 192,573 | 192,573 |
+| `NewsApiRequestWebsiteDomainContract.csv` | `NewsApiRequestWebsiteDomainContracts` | 255,594 | 255,594 |
+| `NewsArticleAggregatorSource.csv` | `NewsArticleAggregatorSources` | 9 | 9 |
+| `Prompt.csv` | `Prompts` | 2 | 2 |
+| `Report.csv` | `Reports` | 98 | 98 |
+| `State.csv` | `States` | 65 | 65 |
+| `User.csv` | `Users` | 6 | 6 |
+| `WebsiteDomain.csv` | `WebsiteDomains` | 1,015 | 1,015 |
+| `WeeklyArticleFlowRun02.csv` | `WeeklyArticleFlowRuns02` | 12 | 12 |
+
+Rebuilt tables absent from the ZIP are empty: `ArticleDuplicateAnalyses`, `ArticleEmbeddings`, `ArticleKeywordContracts`, `NewsArticleAggregatorSourceStateContracts`, `NewsRssRequests`.
+
+CLI status also reported 204,992 articles marked not relevant, 12,963 articles approved, 200,831 older than June 24, 2026, and 4,255 old articles eligible for deletion. These status metrics are not raw relation row counts; no deletion flags were passed.
+
+### Verification commands and retained evidence
+
+Actual local evidence, outside Git:
+
+- `/home/nick/nn12dev-restore-20261221.log` — captured CLI output.
+- `/home/nick/nn12dev-restore-20261221-zip-counts.json` — CSV-parser counts.
+- `/home/nick/nn12dev-restore-20261221-model-map.json` — installed model-to-table mapping.
+- `/home/nick/nn12dev-restore-20261221-verify.cjs` — exercised read-only catalog/count/grant verifier.
+- `/home/nick/nn12dev-restore-20261221-db-counts.json` — independent PostgreSQL verification results.
+
+The verifier loads credentials from `db-manager/.env`, sets `default_transaction_read_only=on`, counts every public table, and checks runtime-role privileges. It writes only its local evidence JSON, not database data.
+
+```bash
+node /home/nick/nn12dev-restore-20261221-verify.cjs
+systemctl show newsnexus12-api.service newsnexus12-worker-node.service \
+  newsnexus12-portal.service newsnexus12-worker-python.service \
+  newsnexus12-db-manager.service -p Id -p ActiveState
+```
+
+For a portable count check without the host-local verifier, run from `db-manager/`:
+
+```bash
+node - <<'JS'
+require('dotenv').config({quiet:true});
+const {Client}=require('pg');
+(async()=>{
+  const c=new Client({host:process.env.PG_HOST,port:process.env.PG_PORT,
+    database:process.env.PG_DATABASE,user:process.env.PG_USER,
+    password:process.env.PG_PASSWORD});
+  await c.connect();
+  await c.query('SET default_transaction_read_only=on');
+  const tables=(await c.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename")).rows;
+  for(const {tablename} of tables){
+    const q='"'+tablename.replaceAll('"','""')+'"';
+    console.log(tablename,(await c.query('SELECT count(*) AS n FROM public.'+q)).rows[0].n);
+  }
+  await c.end();
+})().catch(e=>{console.error(e.message);process.exitCode=1});
+JS
+```
+
+
+## TheServerManager inspection and service control
+
+### Local evidence and authoritative paths
+
+TSM checkout: `/home/limited_user/applications/TheServerManager/`.
+
+Read these existing files rather than guessing paths:
+
+- `docs/The_Server_Manager_Overview.md` — ecosystem and API purpose.
+- `docs/Agent_Server_Access.md` — exact sudo matching and service operations.
+- `api/src/routes/machines.ts`, `api/src/routes/services.ts`, and `api/src/modules/authentication.ts` — current endpoint and bearer-token behavior.
+- `/home/nick/nick-systemctl.csv` — per-action service permissions; `sudo -n -l` corroborated installed NOPASSWD rules.
+
+Older remembered names `docs/TheServerManagerOverview.md` and `docs/SERVER_INTERACTIONS.md` do not exist in this checkout. Use the current filenames above.
+
+```bash
+systemctl show tsm-api.service -p User -p WorkingDirectory -p ActiveState
+ss -ltn '( sport = :8000 )'
+sudo -n -l
+```
+
+Observed: active TSM API, Linux user `nick`, working directory `TheServerManager/api`, listening on port 8000. Authenticated GET `/machines/name` returned HTTP 200 and `machineName=nws-nn12dev`. GET `/services` returned HTTP 200 with registered service filenames and inactive NewsNexus12 runtime states after the stops.
+
+### Authenticated local inspection
+
+The established local operator method signs a short-lived bearer token using TSM's existing secret. Keep the token only in memory and never print it. `quiet:true` prevents dotenv banners from corrupting captured stdout.
+
+```bash
+cd /home/limited_user/applications/TheServerManager/api
+TOKEN=$(node - <<'JS'
+require('dotenv').config({quiet:true});
+process.stdout.write(require('jsonwebtoken').sign(
+  {id:'000000000000000000000000'},process.env.JWT_SECRET,{expiresIn:'5m'}));
+JS
+)
+curl --fail-with-body -sS -H "Authorization: Bearer $TOKEN" \
+  http://127.0.0.1:8000/machines/name
+curl --fail-with-body -sS -H "Authorization: Bearer $TOKEN" \
+  http://127.0.0.1:8000/services
+unset TOKEN
+```
+
+The equivalent in-memory Node token/fetch path was exercised successfully in this task. The token is not an administrator login; this method depends on the inspected local service-route authentication contract. Do not assume the same behavior on another deployment.
+
+### Starting or stopping apps when authorized
+
+Direct commands are available to `nick` for each of the four runtime units:
+
+```bash
+sudo -n /usr/bin/systemctl stop newsnexus12-api.service
+sudo -n /usr/bin/systemctl start newsnexus12-api.service
+systemctl is-active newsnexus12-api.service
+```
+
+- Stop order exercised: API, worker-node, portal, worker-python.
+- Established start order: worker-python, worker-node, API, portal. Starts were not exercised in this restore task.
+- NewsNexus units have start/stop/status/enable/disable rules, but no restart rule. Refresh with stop then start only when requested.
+- Generic `sudo -n true` may fail despite approved service commands working. Test the exact allowed command, not generic sudo availability.
+- Do not alter sudoers or service registration just to bypass a failure. The documented permission-update helper is `/home/nick/update-nick-systemctl.sh`; no permissions were changed here.
+
+TSM also exposes the following established control route; it was source-verified, not used to start services during this task:
+
+```bash
+# With the short-lived TOKEN above, and only after verifying machine identity:
+curl --fail-with-body -sS -X POST -H "Authorization: Bearer $TOKEN" \
+  http://127.0.0.1:8000/services/control/newsnexus12-api.service/stop
+# Use /start instead of /stop when startup is authorized.
+```
+
+- TSM requires the exact service filename in the local machine's `servicesArray` and the matching per-action sudo rule.
+- Registered filenames were verified with GET `/services`; `newsnexus12-portal.service` is the portal unit, not `newsnexus12-web.service`.
+- GET `/services/logs/:name` uses the registered service name and reads its configured log; source/docs verified, not called here. Avoid publishing raw logs or environments.
+- Local TSM controls this host. For another machine, first verify its registered network API URL, identity, services, and permissions. Production endpoint and control behavior remain unverified.
