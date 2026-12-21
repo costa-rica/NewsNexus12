@@ -1,6 +1,6 @@
 ---
 created_at: 2026-12-14T18:26:31Z
-updated_at: 2026-12-14T18:33:11Z
+updated_at: 2026-12-21T23:59:00Z
 created_by: codex (gpt-6.2-astra) nicksmacbookair
 modified_by: claude (opus-5.5) nicksmacbookair
 ---
@@ -75,7 +75,7 @@ NewsNexus12/
     │       └── known_issues.md
     ├── reference_docs/                # drop folder: PRDs, reports, as-is
     │   ├── 20261214_november_26_api_crash_incident_report_v01.md
-    │   └── 20260810_NewsNexus12_database_backup_memory_fix.md
+    │   └── 20261218_NewsNexus12_State_Assigner_And_AI_Approver_Investigation.md
     ├── server_snapshots/
     │   ├── nn12prod.md
     │   └── nn12dev.md

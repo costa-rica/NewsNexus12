@@ -1,6 +1,6 @@
 ---
 created_at: 2026-12-14T18:27:56Z
-updated_at: 2026-12-19T16:36:27Z
+updated_at: 2026-12-21T23:59:00Z
 created_by: codex (gpt-6.2-astra) nicksmacbookair
 modified_by: claude (opus-5.5) nicksmacbookair
 ---
@@ -15,12 +15,12 @@ Use this map to locate technical topics. Each row identifies the repository revi
 | --- | --- | --- | --- |
 | NewsNexus12 at a glance | system_overview.md | ce01cc67607e | 2026-12-14 |
 | Repository map | repo_tree.md | ce01cc67607e | 2026-12-14 |
-| API | packages/api.md | 605f45b1e9e8 | 2026-12-18 |
+| API | packages/api.md | 29909e39497d | 2026-12-21 |
 | Portal | packages/portal.md | ce01cc67607e | 2026-12-14 |
 | Node worker | packages/worker_node.md | ce01cc67607e | 2026-12-14 |
 | Python worker | packages/worker_python.md | ce01cc67607e | 2026-12-14 |
 | Shared database models | packages/db_models.md | ce01cc67607e | 2026-12-14 |
-| Database manager | packages/db_manager.md | 605f45b1e9e8 | 2026-12-18 |
+| Database manager | packages/db_manager.md | 29909e39497d | 2026-12-21 |
 | Operations coordinator | packages/ops.md | ce01cc67607e | 2026-12-14 |
 | Article data relationships | data/database_schema.md | e2a89743886b | 2026-12-19 |
 | Article lifecycle | data/data_lifecycle.md | ce01cc67607e | 2026-12-14 |
@@ -32,7 +32,7 @@ Use this map to locate technical topics. Each row identifies the repository revi
 | Mac and server environments | deployment/environments.md | e2a89743886b | 2026-12-19 |
 | Services and ports | deployment/services_and_ports.md | e2a89743886b | 2026-12-19 |
 | Production deployment | deployment/deploy_process.md | ce01cc67607e | 2026-12-14 |
-| Backup and restore | deployment/backups_and_recovery.md | e2a89743886b | 2026-12-19 |
+| Backup and restore | deployment/backups_and_recovery.md | 29909e39497d | 2026-12-21 |
 | Server agent roles | deployment/server_agents.md | ce01cc67607e | 2026-12-14 |
-| Recorded incidents | operations/incidents.md | 7158c0355066 | 2026-12-19 |
-| Known gaps | operations/known_issues.md | e2a89743886b | 2026-12-19 |
+| Recorded incidents | operations/incidents.md | 29909e39497d | 2026-12-21 |
+| Known gaps | operations/known_issues.md | 29909e39497d | 2026-12-21 |
