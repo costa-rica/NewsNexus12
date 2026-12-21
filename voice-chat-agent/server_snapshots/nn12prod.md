@@ -1,15 +1,17 @@
 ---
 created_at: 2026-12-19T16:31:02Z
-updated_at: 2026-12-19T16:33:13Z
+updated_at: 2026-12-21T23:22:17Z
 created_by: hermes (gpt-6.1-sol) nws-nn12prod
 modified_by: hermes (gpt-6.1-sol) nws-nn12prod
 ---
 
 # nn12prod server snapshot
 
-Observed 2026-12-19, 16:28–16:30 UTC · Host `nws-nn12prod` · Environment `nn12prod`
+Historical baseline observed 2026-12-19, 16:28–16:30 UTC · Host `nws-nn12prod` · Environment `nn12prod`
 
-Production's API is running with no explicit heap override found in the inspected startup configuration. Installed Node v24.22.3 reports a default V8 heap limit of 2,240 MiB in an isolated probe. The database occupies 1,247,992,855 bytes. Existing compiled API backup code still queries whole tables and constructs whole CSV strings.
+December 21 update: the operator deployed the batched backup branch and completed one production API backup while AI Approver continued persisting results. See the dated addendum below. Earlier revisions, exporter descriptions, archive inventory, and pending-work statements remain historical, not current-state claims.
+
+At the December 19 collection, production's API had no explicit heap override in inspected startup configuration. Installed Node v24.22.3 reported an isolated default V8 heap limit of 2,240 MiB; the database occupied 1,247,992,855 bytes. Inspected compiled backup code then materialized whole tables/CSV strings; the December 21 addendum supersedes that exporter observation.
 
 ## Scope and revision
 
@@ -150,3 +152,37 @@ This is the newest existing readable archive, not a newly generated backup. Only
 3. Heap alignment, production-backup handoff, dev restore/dry run, crash reproduction, exporter changes, and backup/restore validation remain pending. This research grants no approval for any of them.
 4. Session Open Question 2 remains an operator decision. No backup was supplied for dev and no restore gate was checked by this task.
 5. The existing weekly run and nonzero swap usage are observations, not instructions to interrupt work, tune memory, or perform database maintenance.
+
+## December 21, 2026 addendum — successful production backup
+
+### Scope and revision
+
+- Nick reported pulling `dev_47_backup_heap_crash_fix`, rebuilding and restarting only the API, and requesting a backup through the admin database backup page.
+- Read-only verification at 23:17:28–23:17:42 UTC confirmed the clean production checkout on that branch at `5e5b94e1a06a44f14d508a8b9e08ff14021c2dd7`. A checkout revision does not establish exact loaded-build provenance; new batch-export logs corroborated the tested behavior.
+- This addendum and the linked report record the operator's completed deployment/test. Hermes did not initiate another backup, rebuild, restart, restore, or database modification.
+- Publication for this task is explicitly on `dev_47_backup_heap_crash_fix`, overriding the snapshot workflow's default return-to-main step for this task only.
+
+### Backup and API evidence
+
+- December 21 UTC: API stopped orderly at 23:13:06, restarted at 23:13:11 under PID `1270403`, and was listening at 23:13:14. Pacific times were 15:13:06, 15:13:11, and 15:13:14 PST.
+- Backup ran 23:13:45–23:15:39 UTC (15:13:45–15:15:39 PST); the API request returned HTTP 200 after approximately 113 seconds.
+- Exporter summary: `1,895,266` rows, batch size `5,000`; total `113310` ms, export `66299` ms, ZIP creation `44908` ms.
+- Existing archive `db_backup_202612212313459.zip`: `294,880,796` bytes, independently verified by filesystem metadata. This supersedes the December 19 newest-archive observation, not its historical record.
+- Table-completion heap samples were `57–320 MB`; these are samples, not continuous maximum heap or peak RSS measurements. No further API crash was observed in the inspected post-restart journal through collection; the new API PID remained active.
+- The earlier whole-table exporter description is a December 19 baseline, not the behavior observed during this successful batched backup. This single run does not certify every future workload or establish that unrelated API heap risks are resolved.
+- The existing forwarded-header/trust-proxy rate-limit warning recurred but did not prevent backup success. Configuration was not changed.
+
+### AI Approver continuity
+
+- Worker-python remained active under PID `1873126`, continuously active since December 17 at 06:14:06 UTC; no worker restart was observed.
+- At 23:17:41 UTC, AI Approver run `65`, job `0188`, was still running: `10,369 / 14,932` completed; failed, invalid-response, and skipped counters were all zero. These are historical counters, not a current progress update.
+- Read-only PostgreSQL evidence found `2` run-65 prediction rows updated during the API stop-to-listening interval, `24` during backup, and `28` after backup through the query snapshot. Latest persisted update: 23:17:41.535 UTC.
+- Persistence during both intervals supports worker independence for this event, beyond merely observing an active service. Mutable row timestamps are not an immutable execution history.
+- No processing interruption or reported failure was observed. Zero slowdown or impact on every in-flight operation cannot be proved; no controlled throughput comparison or continuous host-resource sampling was performed.
+
+### Remaining limits and source report
+
+- Archive CRCs, manifest/CSV parity, restorability, and recovery copies were not checked. Archive creation and HTTP success do not prove recovery validity.
+- This successful production test qualifies the earlier production-pending statements; it does not authorize future backups, restores, production changes, or crash reproduction.
+- [Production backup and AI worker verification](../../docs/20261221_nn12prod_backup_success_ai_continuity_v01.md) contains the timeline, counts, limitations, and evidence provenance.
+- Evidence: read-only service/journal inspection, summarized API file logs, ZIP metadata, worker run status, and PostgreSQL timestamp queries. No credentials, raw logs, address literals, or private configuration are included.
