@@ -3,6 +3,8 @@ import crypto from "crypto";
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { Parser } from "json2csv";
+import { Op, Transaction } from "sequelize";
 
 // Mock @newsnexus/db-models before importing the module under test
 jest.mock("@newsnexus/db-models", () => ({
@@ -29,8 +31,11 @@ jest.mock("@newsnexus/db-models", () => ({
     findAll: jest.fn(),
   },
   BACKUP_EXCLUDED_MODELS: ["ArticleEmbedding"],
-  // Add a non-model export to test filtering
-  sequelize: {},
+  // Non-model exports must be skipped. sequelize also supplies the snapshot.
+  sequelize: {
+    transaction: jest.fn(),
+    query: jest.fn(),
+  },
   initModels: jest.fn(),
 }));
 
@@ -47,6 +52,7 @@ jest.mock("../../src/config/logger", () => ({
 import * as db from "@newsnexus/db-models";
 import { logger } from "../../src/config/logger";
 import {
+  BACKUP_BATCH_SIZE,
   BACKUP_MANIFEST_VERSION,
   createDatabaseBackupZipFile,
   formatDatabaseBackupResult,
@@ -59,6 +65,46 @@ function readManifest(zipPath: string): BackupManifest {
     throw new Error("manifest.json was not found in test backup");
   }
   return JSON.parse(manifestEntry.getData().toString("utf8")) as BackupManifest;
+}
+
+type Row = Record<string, unknown>;
+
+const snapshot = { name: "snapshot" };
+
+// Answers findAll the way Postgres would for an id-ordered, limited read.
+function mockRows(model: unknown, rows: Row[]): jest.Mock {
+  return ((model as { findAll: unknown }).findAll as jest.Mock).mockImplementation(
+    async ({ where, limit }: { where?: { id: Record<symbol, number> }; limit: number }) => {
+      const afterId = where ? where.id[Op.gt] : Number.NEGATIVE_INFINITY;
+      return rows.filter((row) => Number(row.id) > afterId).slice(0, limit);
+    },
+  );
+}
+
+function makeRows(count: number): Row[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: index + 1,
+    title: `Article ${index + 1}`,
+  }));
+}
+
+function readCsv(zipPath: string, name: string): Buffer {
+  const entry = new AdmZip(zipPath).getEntry(name);
+  if (!entry) {
+    throw new Error(`${name} was not found in test backup`);
+  }
+  return entry.getData();
+}
+
+function expectManifestMatchesFiles(zipPath: string): void {
+  for (const entry of readManifest(zipPath).models) {
+    if (entry.csvFilename === null) {
+      continue;
+    }
+    const csv = readCsv(zipPath, entry.csvFilename);
+    expect(entry.byteSize).toBe(csv.byteLength);
+    expect(entry.sha256).toBe(crypto.createHash("sha256").update(csv).digest("hex"));
+  }
 }
 
 describe("Backup module", () => {
@@ -77,6 +123,11 @@ describe("Backup module", () => {
     (db.AiApproverPromptVersionV02.findAll as jest.Mock).mockReset();
     (db.AiApproverRunV02.findAll as jest.Mock).mockReset();
     (db.AiApproverArticlePredictionV02.findAll as jest.Mock).mockReset();
+    (db.sequelize.transaction as jest.Mock).mockImplementation(
+      async (_options: unknown, run: (transaction: unknown) => Promise<unknown>) =>
+        run(snapshot),
+    );
+    (db.sequelize.query as jest.Mock).mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -102,7 +153,7 @@ describe("Backup module", () => {
         { id: 2, title: "Article 2" },
       ]);
       (db.ArticleApproved.findAll as jest.Mock).mockResolvedValue([
-        { articleId: 1 },
+        { id: 1, articleId: 1 },
       ]);
       (db.User.findAll as jest.Mock).mockResolvedValue([
         { id: 1, email: "user@example.com" },
@@ -170,7 +221,7 @@ describe("Backup module", () => {
         { id: 2, title: "Article 2", content: "Content 2" },
       ]);
       (db.ArticleApproved.findAll as jest.Mock).mockResolvedValue([
-        { articleId: 1, approvedBy: "admin" },
+        { id: 1, articleId: 1, approvedBy: "admin" },
       ]);
       (db.User.findAll as jest.Mock).mockResolvedValue([]);
 
@@ -368,6 +419,243 @@ describe("Backup module", () => {
     });
   });
 
+  describe("batched export", () => {
+    it("reads 5,000 rows at a time by default", async () => {
+      const findAll = mockRows(db.Article, makeRows(2));
+
+      await createDatabaseBackupZipFile();
+
+      expect(BACKUP_BATCH_SIZE).toBe(5000);
+      expect(findAll.mock.calls[0][0]).toEqual({
+        raw: true,
+        order: [["id", "ASC"]],
+        limit: 5000,
+        transaction: snapshot,
+      });
+      expect(findAll).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([0, -1, 1.5, Number.NaN])("rejects batchSize %p", async (batchSize) => {
+      await expect(createDatabaseBackupZipFile({ batchSize })).rejects.toThrow(
+        "batchSize must be a positive integer",
+      );
+      expect(fs.readdirSync(tempBackupDir)).toEqual([]);
+    });
+
+    it("writes one header and every row in id order", async () => {
+      const findAll = mockRows(db.Article, makeRows(5));
+
+      const { backupPath } = await createDatabaseBackupZipFile({ batchSize: 2 });
+
+      expect(readCsv(backupPath, "Article.csv").toString("utf8").split("\n")).toEqual([
+        '"id","title"',
+        '1,"Article 1"',
+        '2,"Article 2"',
+        '3,"Article 3"',
+        '4,"Article 4"',
+        '5,"Article 5"',
+      ]);
+      expect(findAll.mock.calls.map(([options]) => options.where?.id[Op.gt])).toEqual([
+        undefined,
+        2,
+        4,
+      ]);
+    });
+
+    it.each([1, 2, 3, 4, 100])(
+      "matches whole-table CSV output with batchSize %p",
+      async (batchSize) => {
+        const rows: Row[] = [
+          { id: 1, date: new Date(0), text: 'say "hi", ok', value: null, json: { a: [1] } },
+          { id: 2, date: null, text: "line one\nline two", value: 1.5, json: null },
+          { id: 5, date: null, text: "", value: 0, json: ["é", '"'] },
+          { id: 9, date: new Date(1e12), text: null, value: -3, json: {} },
+        ];
+        mockRows(db.Article, rows);
+
+        const { backupPath } = await createDatabaseBackupZipFile({ batchSize });
+
+        expect(readCsv(backupPath, "Article.csv").toString("utf8")).toBe(
+          new Parser().parse(rows),
+        );
+        expect(
+          readManifest(backupPath).models.find((entry) => entry.modelName === "Article")
+            ?.rowCount,
+        ).toBe(4);
+        expectManifestMatchesFiles(backupPath);
+      },
+    );
+
+    it("reads every table inside one read-only snapshot", async () => {
+      mockRows(db.Article, makeRows(3));
+      mockRows(db.User, makeRows(1));
+
+      await createDatabaseBackupZipFile({ batchSize: 2 });
+
+      expect(db.sequelize.transaction).toHaveBeenCalledTimes(1);
+      expect((db.sequelize.transaction as jest.Mock).mock.calls[0][0]).toEqual({
+        isolationLevel: Transaction.ISOLATION_LEVELS.REPEATABLE_READ,
+      });
+      expect(db.sequelize.query).toHaveBeenCalledWith("SET TRANSACTION READ ONLY", {
+        transaction: snapshot,
+      });
+      const readOnlyOrder = (db.sequelize.query as jest.Mock).mock.invocationCallOrder[0];
+      for (const model of [db.Article, db.ArticleApproved, db.User]) {
+        const findAll = model.findAll as jest.Mock;
+        expect(findAll).toHaveBeenCalled();
+        expect(findAll.mock.invocationCallOrder[0]).toBeGreaterThan(readOnlyOrder);
+        for (const [options] of findAll.mock.calls) {
+          expect(options.transaction).toBe(snapshot);
+        }
+      }
+    });
+
+    it("leaves nothing behind when a later batch fails", async () => {
+      (db.Article.findAll as jest.Mock)
+        .mockResolvedValueOnce(makeRows(2))
+        .mockRejectedValueOnce(new Error("connection lost"));
+
+      await expect(createDatabaseBackupZipFile({ batchSize: 2 })).rejects.toThrow(
+        "connection lost",
+      );
+
+      expect(fs.readdirSync(tempBackupDir)).toEqual([]);
+      expect(logger.error).toHaveBeenCalledWith(
+        "Error creating database backup",
+        expect.objectContaining({ elapsedMs: expect.any(Number) }),
+      );
+    });
+
+    it.each([
+      ["missing", [{ title: "no id" }]],
+      ["repeated", makeRows(2)],
+    ])("stops with the table name when the id is %s", async (_case, rows) => {
+      (db.Article.findAll as jest.Mock).mockResolvedValue(rows);
+
+      await expect(createDatabaseBackupZipFile({ batchSize: 2 })).rejects.toThrow(
+        "Backup of Article stopped",
+      );
+      expect(fs.readdirSync(tempBackupDir)).toEqual([]);
+    });
+
+    it("logs table progress and total time", async () => {
+      mockRows(db.Article, makeRows(3));
+
+      await createDatabaseBackupZipFile({ batchSize: 2 });
+
+      expect(logger.info).toHaveBeenCalledWith("Backup table started: Article");
+      expect(logger.info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /^Backup table finished: Article rows=3 bytes=\d+ elapsedMs=\d+ heapUsedMb=\d+$/,
+        ),
+      );
+      expect(logger.info).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /^Backup timing: totalMs=\d+ exportMs=\d+ zipMs=\d+ rows=3 zipBytes=\d+ batchSize=2$/,
+        ),
+      );
+    });
+  });
+
+  describe("file reservation", () => {
+    const fixedTime = "2026-12-21T16:31:44.900Z";
+    const fixedName = "db_backup_202612211631449";
+
+    // Freezes the clock for the first `calls` timestamps, then lets it run.
+    function freezeFirstTimestamps(calls: number): void {
+      const original = Date.prototype.toISOString;
+      let remaining = calls;
+      jest.spyOn(Date.prototype, "toISOString").mockImplementation(function (this: Date) {
+        remaining -= 1;
+        return remaining >= 0 ? fixedTime : original.call(this);
+      });
+    }
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it("adds the suffix to the ZIP name", async () => {
+      mockRows(db.Article, makeRows(1));
+
+      const { backupPath } = await createDatabaseBackupZipFile({
+        suffix: "_last_before_db_delete",
+      });
+
+      expect(path.basename(backupPath)).toMatch(
+        /^db_backup_\d{15}_last_before_db_delete\.zip$/,
+      );
+    });
+
+    it("keeps simultaneous backups with the same timestamp apart", async () => {
+      mockRows(db.Article, makeRows(5));
+      freezeFirstTimestamps(2);
+
+      const results = await Promise.all([
+        createDatabaseBackupZipFile({ batchSize: 2 }),
+        createDatabaseBackupZipFile({ batchSize: 2 }),
+      ]);
+
+      const names = results.map((result) => path.basename(result.backupPath));
+      expect(new Set(names).size).toBe(2);
+      expect(names).toContain(`${fixedName}.zip`);
+      expect(fs.readdirSync(tempBackupDir).sort()).toEqual([...names].sort());
+      for (const { backupPath } of results) {
+        expect(readCsv(backupPath, "Article.csv").toString("utf8").split("\n")).toHaveLength(6);
+        expectManifestMatchesFiles(backupPath);
+      }
+    });
+
+    it("does not touch another run's files when it fails after a collision", async () => {
+      const otherDir = path.join(tempBackupDir, fixedName);
+      fs.mkdirSync(otherDir);
+      fs.writeFileSync(path.join(otherDir, "Article.csv"), "other run");
+      (db.Article.findAll as jest.Mock).mockRejectedValue(new Error("connection lost"));
+      freezeFirstTimestamps(1);
+
+      await expect(createDatabaseBackupZipFile()).rejects.toThrow("connection lost");
+
+      expect(fs.readdirSync(tempBackupDir)).toEqual([fixedName]);
+      expect(fs.readFileSync(path.join(otherDir, "Article.csv"), "utf8")).toBe("other run");
+    });
+
+    it("never overwrites an existing ZIP", async () => {
+      const otherZip = path.join(tempBackupDir, `${fixedName}.zip`);
+      fs.writeFileSync(otherZip, "other zip");
+      mockRows(db.Article, makeRows(1));
+      freezeFirstTimestamps(1);
+
+      const { backupPath } = await createDatabaseBackupZipFile();
+
+      expect(backupPath).not.toBe(otherZip);
+      expect(fs.readFileSync(otherZip, "utf8")).toBe("other zip");
+      expect(fs.existsSync(path.join(tempBackupDir, fixedName))).toBe(false);
+    });
+
+    it("leaves a ZIP that appears during the export alone", async () => {
+      const otherZip = path.join(tempBackupDir, `${fixedName}.zip`);
+      (db.Article.findAll as jest.Mock).mockImplementation(async () => {
+        fs.writeFileSync(otherZip, "other zip");
+        return makeRows(1);
+      });
+      freezeFirstTimestamps(1);
+
+      await expect(createDatabaseBackupZipFile()).rejects.toThrow("EEXIST");
+
+      expect(fs.readdirSync(tempBackupDir)).toEqual([`${fixedName}.zip`]);
+      expect(fs.readFileSync(otherZip, "utf8")).toBe("other zip");
+    });
+
+    it("gives up after five collisions", async () => {
+      fs.mkdirSync(path.join(tempBackupDir, fixedName));
+      freezeFirstTimestamps(100);
+
+      await expect(createDatabaseBackupZipFile()).rejects.toThrow("after 5 attempts");
+
+      expect(db.sequelize.transaction).not.toHaveBeenCalled();
+    });
+  });
+
   describe("getModelRegistry() (tested indirectly)", () => {
     it("only includes exports that have a findAll method", async () => {
       // This is tested indirectly through createDatabaseBackupZipFile
@@ -376,7 +664,7 @@ describe("Backup module", () => {
 
       (db.Article.findAll as jest.Mock).mockResolvedValue([{ id: 1 }]);
       (db.ArticleApproved.findAll as jest.Mock).mockResolvedValue([
-        { articleId: 1 },
+        { id: 1, articleId: 1 },
       ]);
       (db.User.findAll as jest.Mock).mockResolvedValue([{ id: 1 }]);
 

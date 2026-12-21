@@ -1,4 +1,4 @@
-import { Op } from "sequelize";
+import { literal, Op } from "sequelize";
 import {
   Article,
   ArticleApproved,
@@ -17,40 +17,17 @@ export async function getDatabaseStatus(
   cutoffDate.setDate(cutoffDate.getDate() - daysOldThreshold);
   const cutoffDateOnly = toDateOnly(cutoffDate);
 
-  const [relevantRows, approvedRows] = await Promise.all([
-    ArticleIsRelevant.findAll({
-      attributes: ["articleId"],
-      raw: true,
-    }),
-    ArticleApproved.findAll({
-      attributes: ["articleId"],
-      raw: true,
-    }),
-  ]);
-
-  const protectedIds = new Set<number>();
-
-  for (const row of relevantRows) {
-    const articleId = Number((row as { articleId?: number }).articleId);
-    if (Number.isFinite(articleId)) {
-      protectedIds.add(articleId);
-    }
-  }
-
-  for (const row of approvedRows) {
-    const articleId = Number((row as { articleId?: number }).articleId);
-    if (Number.isFinite(articleId)) {
-      protectedIds.add(articleId);
-    }
-  }
-
-  const deletableConditions: any[] = [
+  // Any relevance or approval row protects an article, whatever its flag says.
+  // Postgres does the matching, so protected ids are never loaded into memory.
+  const deletableConditions = [
     { publishedDate: { [Op.lt]: cutoffDateOnly } },
+    literal(
+      'NOT EXISTS (SELECT 1 FROM "ArticleIsRelevants" AS "relevance" WHERE "relevance"."articleId" = "Article"."id")',
+    ),
+    literal(
+      'NOT EXISTS (SELECT 1 FROM "ArticleApproveds" AS "approval" WHERE "approval"."articleId" = "Article"."id")',
+    ),
   ];
-
-  if (protectedIds.size > 0) {
-    deletableConditions.push({ id: { [Op.notIn]: Array.from(protectedIds) } });
-  }
 
   const [
     totalArticles,

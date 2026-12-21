@@ -1,4 +1,5 @@
 import express from "express";
+import fs from "fs";
 import request from "supertest";
 
 process.env.PATH_PROJECT_RESOURCES =
@@ -133,6 +134,51 @@ describe("adminDb routes", () => {
     expect(response.status).toBe(200);
     expect(response.body.result).toBe(true);
     expect(response.body.backupFile).toContain("db_backup_20260222.zip");
+  });
+
+  describe.each([
+    ["GET", "/admin-db/create-database-backup"],
+    ["DELETE", "/admin-db/the-entire-database"],
+  ])("%s %s when the backup does not complete", (method, url) => {
+    let unlinkSpy: jest.SpyInstance;
+
+    beforeEach(() => {
+      unlinkSpy = jest.spyOn(fs, "unlink");
+    });
+
+    afterEach(() => {
+      unlinkSpy.mockRestore();
+    });
+
+    const send = () =>
+      method === "GET" ? request(buildApp()).get(url) : request(buildApp()).delete(url);
+
+    test("returns 409 when a backup is already running", async () => {
+      mockAdminDbModule.createDatabaseBackupZipFile.mockRejectedValueOnce(
+        Object.assign(new Error("busy"), { code: "BACKUP_IN_PROGRESS" }),
+      );
+
+      const response = await send();
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        result: false,
+        message: "A database backup is already running.",
+      });
+      expect(unlinkSpy).not.toHaveBeenCalled();
+    });
+
+    test("returns 500 for any other failure", async () => {
+      mockAdminDbModule.createDatabaseBackupZipFile.mockRejectedValueOnce(
+        new Error("disk full"),
+      );
+
+      const response = await send();
+
+      expect(response.status).toBe(500);
+      expect(response.body.error).toBe("disk full");
+      expect(unlinkSpy).not.toHaveBeenCalled();
+    });
   });
 
   test("DELETE /admin-db/table/:tableName deletes all rows on valid table", async () => {

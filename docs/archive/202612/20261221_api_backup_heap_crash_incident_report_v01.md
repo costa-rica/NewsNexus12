@@ -136,7 +136,7 @@ Of those rows, 45 had `updatedAt` within `[16:32:15, 16:35:44)` UTC, spanning 16
 
 ## Comparison with existing notes
 
-[`docs/20260810_NewsNexus12_database_backup_memory_fix.md`](./20260810_NewsNexus12_database_backup_memory_fix.md) identifies whole-table/whole-CSV memory pressure in db-manager and recommends bounded batches, single headers, backpressure, stable ordering, snapshot consistency, and restore compatibility.
+[`docs/20260810_NewsNexus12_database_backup_memory_fix.md`](../202608/20260810_NewsNexus12_database_backup_memory_fix.md) identifies whole-table/whole-CSV memory pressure in db-manager and recommends bounded batches, single headers, backpressure, stable ordering, snapshot consistency, and restore compatibility.
 
 The inspected API source and compiled path remain unbounded. This evidence does not establish that a historical fix was merged.
 

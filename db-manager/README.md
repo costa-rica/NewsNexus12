@@ -9,10 +9,10 @@ Database management CLI tool for NewsNexus12 monorepo. Provides operations for d
 - **Article Trim** - Delete N oldest eligible articles by published date
 - **No-State Article Deletion** - Preview or delete articles whose latest AI state assignment resolves to `No state`
 - **Retired-Source Article Deletion** - Preview or delete articles found by retired aggregator sources
-- **Database Backup** - Create compressed ZIP files containing CSV exports of all database tables
+- **Database Backup** - Create compressed ZIP files containing CSV exports of all database tables, read in batches of 5,000 rows (`BACKUP_BATCH_SIZE`) from one snapshot, with total time logged
 - **Zip Import** - Full replenish: drop and rebuild schema, load CSVs in topological order, reset sequences
 - **Drop DB** - Wipe all data and rebuild an empty schema (Postgres equivalent of deleting the SQLite file)
-- **Dry-Run Validator** - Load a ZIP into a temporary scratch database, report coercion counts and errors, then clean up — live data is never touched
+- **Dry-Run Validator** - Load a ZIP into a temporary scratch database, compare each table's row count with the backup manifest, report coercion counts and errors, then clean up — live data is never touched
 
 ## Installation
 
@@ -152,6 +152,8 @@ db-manager/
 │       ├── cli.test.ts          # CLI parser unit tests
 │       ├── logger.test.ts       # Logger configuration tests
 │       ├── status.test.ts       # Status module tests (mocked DB)
+│       ├── statusDatabase.test.ts # Status counts against the test database
+│       ├── dryRunValidator.test.ts # Dry-run row count check tests (mocked DB)
 │       ├── deleteArticles.test.ts  # Deletion logic tests (mocked DB)
 │       ├── deleteArticlesNoState.test.ts # No-state deletion tests (mocked DB)
 │       ├── deleteArticlesRetiredSources.test.ts # Retired-source deletion tests (mocked DB)

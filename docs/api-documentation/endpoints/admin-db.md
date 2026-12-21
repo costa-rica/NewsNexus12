@@ -93,7 +93,9 @@ Create a complete database backup as a ZIP file.
 - Requires authentication (JWT token)
 - Rate limited (databaseOperationLimiter)
 - Exports all database tables to CSV files, except models in `BACKUP_EXCLUDED_MODELS` from `@newsnexus/db-models`
-- Bundles CSVs into timestamped ZIP archive
+- Reads each table in batches of 5,000 rows from one read-only snapshot
+- Bundles the CSVs and a `manifest.json` into a timestamped ZIP archive. The manifest lists the row count, size, and SHA-256 of each table file.
+- Runs one backup at a time in the API process
 - Saves to PATH_DB_BACKUPS directory
 - `ArticleEmbeddings` is excluded. It holds binary embeddings that do not round-trip through CSV, and it can be regenerated from approved article text.
 
@@ -114,11 +116,20 @@ curl --location 'http://localhost:3000/admin-db/create-database-backup' \
 {
   "result": true,
   "message": "Database backup completed",
-  "backupFile": "/path/to/backups/db_backup_2024-01-15_14-30-00.zip"
+  "backupFile": "/path/to/backups/db_backup_202401151430000.zip"
 }
 ```
 
 ### Error Responses
+
+#### Backup already running (409)
+
+```json
+{
+  "result": false,
+  "message": "A database backup is already running."
+}
+```
 
 #### Server error (500)
 
@@ -132,11 +143,11 @@ curl --location 'http://localhost:3000/admin-db/create-database-backup' \
 
 ### Backup Process
 
-1. Creates temporary directory for CSV exports
-2. Exports each database table to CSV format
-3. Bundles all CSV files into ZIP archive
-4. Names file with timestamp: `db_backup_YYYY-MM-DD_HH-MM-SS.zip`
-5. Saves to configured backup directory
+1. Reserves a new directory named with the UTC timestamp to a tenth of a second: `db_backup_YYYYMMDDHHMMSSd`
+2. Appends each table to its CSV file in batches
+3. Writes `manifest.json`
+4. Bundles the files into a ZIP with the same name in the configured backup directory
+5. Removes the temporary directory
 6. Returns full path to created backup file
 
 ## GET /admin-db/backup-database-list
@@ -519,7 +530,7 @@ curl --location --request DELETE 'http://localhost:3000/admin-db/the-entire-data
 {
   "result": true,
   "message": "Database successfully deleted.",
-  "backupFile": "/path/to/backups/db_backup_2024-01-15_14-30-00_last_before_db_delete.zip"
+  "backupFile": "/path/to/backups/db_backup_202401151430000_last_before_db_delete.zip"
 }
 ```
 
@@ -531,6 +542,17 @@ curl --location --request DELETE 'http://localhost:3000/admin-db/the-entire-data
 {
   "result": false,
   "message": "Database file not found."
+}
+```
+
+#### Backup already running (409)
+
+Nothing is deleted.
+
+```json
+{
+  "result": false,
+  "message": "A database backup is already running."
 }
 ```
 

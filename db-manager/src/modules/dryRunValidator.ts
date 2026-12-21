@@ -1,5 +1,28 @@
+import AdmZip from "adm-zip";
 import { execFileSync, spawnSync } from "child_process";
 import path from "path";
+import { QueryTypes, Sequelize } from "sequelize";
+import * as db from "@newsnexus/db-models";
+import {
+  BACKUP_MANIFEST_VERSION,
+  type BackupManifest,
+  type BackupManifestEntry,
+} from "./backup";
+
+export type RowCountMismatch = {
+  modelName: string;
+  expected: number;
+  // null when the table could not be counted because no model matches it.
+  actual: number | null;
+};
+
+export type RowCountCheck = {
+  // not_verified: the ZIP has no manifest. not_run: the import failed first.
+  status: "passed" | "failed" | "not_verified" | "not_run";
+  tablesChecked: number;
+  mismatches: RowCountMismatch[];
+  error?: string;
+};
 
 export type DryRunResult = {
   scratchDb: string;
@@ -13,6 +36,7 @@ export type DryRunResult = {
   sanitizedIntegers: number;
   sanitizedFloats: number;
   skippedFkRows: number;
+  rowCountCheck: RowCountCheck;
   success: boolean;
 };
 
@@ -60,6 +84,121 @@ function dropScratchDb(dbName: string): void {
     env: { ...process.env, ...pgEnv() },
     stdio: ["ignore", "pipe", "pipe"],
   });
+}
+
+function isManifestEntry(value: unknown): value is BackupManifestEntry {
+  const entry = value as Partial<BackupManifestEntry> | null;
+  return (
+    typeof entry?.modelName === "string" &&
+    Number.isSafeInteger(entry.rowCount) &&
+    (entry.rowCount as number) >= 0
+  );
+}
+
+// Returns null when the ZIP has no manifest, as in backups made by older versions.
+function readManifest(zipFilePath: string): BackupManifest | null {
+  const entry = new AdmZip(zipFilePath).getEntry("manifest.json");
+  if (!entry) {
+    return null;
+  }
+
+  const manifest = JSON.parse(entry.getData().toString("utf8")) as BackupManifest | null;
+  if (manifest?.version !== BACKUP_MANIFEST_VERSION) {
+    throw new Error(`Unsupported backup manifest version: ${String(manifest?.version)}`);
+  }
+  if (
+    !Array.isArray(manifest.models) ||
+    manifest.models.length === 0 ||
+    !manifest.models.every(isManifestEntry)
+  ) {
+    throw new Error("Backup manifest has no valid table list");
+  }
+  return manifest;
+}
+
+// The shared sequelize points at the configured (live) database, so counting
+// needs its own connection to the scratch database.
+function connectToScratchDb(scratchDb: string): Sequelize {
+  const useSsl = process.env.PG_SSL?.trim().toLowerCase() === "true";
+  return new Sequelize({
+    dialect: "postgres",
+    host: process.env.PG_HOST,
+    port: Number(process.env.PG_PORT ?? "5432"),
+    database: scratchDb,
+    username: process.env.PG_USER,
+    password: process.env.PG_PASSWORD ?? "",
+    logging: false,
+    dialectOptions: { ssl: useSsl ? { require: true } : undefined },
+  });
+}
+
+function quoteTable(table: string | { tableName: string; schema?: string }): string {
+  const quote = (name: string): string => `"${name.replace(/"/g, '""')}"`;
+  if (typeof table === "string") {
+    return quote(table);
+  }
+  return table.schema
+    ? `${quote(table.schema)}.${quote(table.tableName)}`
+    : quote(table.tableName);
+}
+
+// The importer counts ignored duplicate rows as imported, so only the restored
+// tables can show whether every row in the backup arrived.
+async function checkRowCounts(
+  zipFilePath: string,
+  scratchDb: string,
+): Promise<RowCountCheck> {
+  const mismatches: RowCountMismatch[] = [];
+  let tablesChecked = 0;
+  let connection: Sequelize | undefined;
+
+  try {
+    const manifest = readManifest(zipFilePath);
+    if (!manifest) {
+      return { status: "not_verified", tablesChecked, mismatches };
+    }
+
+    db.initModels();
+    const models = db as unknown as Record<
+      string,
+      { getTableName?: () => string | { tableName: string; schema?: string } } | undefined
+    >;
+    connection = connectToScratchDb(scratchDb);
+
+    for (const { modelName, rowCount: expected } of manifest.models) {
+      const model = models[modelName];
+      if (typeof model?.getTableName !== "function") {
+        mismatches.push({ modelName, expected, actual: null });
+        continue;
+      }
+
+      const [row] = await connection.query<{ count: string }>(
+        `SELECT COUNT(*) AS "count" FROM ${quoteTable(model.getTableName())};`,
+        { type: QueryTypes.SELECT },
+      );
+      const actual = Number(row.count);
+      tablesChecked += 1;
+      if (actual !== expected) {
+        mismatches.push({ modelName, expected, actual });
+      }
+    }
+
+    return {
+      status: mismatches.length === 0 ? "passed" : "failed",
+      tablesChecked,
+      mismatches,
+    };
+  } catch (error) {
+    return {
+      status: "failed",
+      tablesChecked,
+      mismatches,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  } finally {
+    // dropdb fails while a connection to the database is open.
+    await connection?.close();
+  }
 }
 
 const SANITIZED_DATES_RE = /Sanitized (\d+) invalid date/i;
@@ -124,6 +263,24 @@ function parseOutput(lines: string[]): Partial<DryRunResult> {
   return result;
 }
 
+function printRowCountCheck(check: RowCountCheck): void {
+  const labels: Record<RowCountCheck["status"], string> = {
+    passed: `all ${check.tablesChecked} tables match the backup manifest`,
+    failed: "FAILED",
+    not_verified: "counts not verified (backup has no manifest)",
+    not_run: "not run (import failed)",
+  };
+  process.stdout.write(`\nRow count check: ${labels[check.status]}\n`);
+  for (const { modelName, expected, actual } of check.mismatches) {
+    process.stdout.write(
+      `  ${modelName}: expected ${expected}, ${actual === null ? "no matching model" : `found ${actual}`}\n`,
+    );
+  }
+  if (check.error) {
+    process.stdout.write(`  Error: ${check.error}\n`);
+  }
+}
+
 function printReport(result: DryRunResult): void {
   const sep = "─".repeat(60);
   process.stdout.write(`\n${sep}\nDRY-RUN VALIDATOR REPORT\n${sep}\n`);
@@ -135,6 +292,8 @@ function printReport(result: DryRunResult): void {
   if (result.skippedFiles.length > 0) {
     process.stdout.write(`  Skipped files:     ${result.skippedFiles.join(", ")}\n`);
   }
+
+  printRowCountCheck(result.rowCountCheck);
 
   if (result.sanitizedDates > 0 || result.sanitizedBooleans > 0 || result.sanitizedIntegers > 0 || result.sanitizedFloats > 0 || result.skippedFkRows > 0) {
     process.stdout.write(`\nData coercion\n`);
@@ -169,7 +328,7 @@ export async function runDryRunValidator(zipFilePath: string): Promise<DryRunRes
   process.stdout.write(`Creating scratch database: ${scratchDb}\n`);
   createScratchDb(scratchDb);
 
-  let success = false;
+  let importSucceeded = false;
   let rawOutput = "";
 
   try {
@@ -197,9 +356,15 @@ export async function runDryRunValidator(zipFilePath: string): Promise<DryRunRes
 
     const parsed = parseOutput(lines);
 
+    importSucceeded = proc.status === 0;
+    const rowCountCheck: RowCountCheck = importSucceeded
+      ? await checkRowCounts(zipFilePath, scratchDb)
+      : { status: "not_run", tablesChecked: 0, mismatches: [] };
+
     const result: DryRunResult = {
       scratchDb,
-      success: proc.status === 0,
+      success: importSucceeded && rowCountCheck.status !== "failed",
+      rowCountCheck,
       totalRecords: parsed.totalRecords ?? 0,
       importedTableCount: parsed.importedTableCount ?? 0,
       skippedFiles: parsed.skippedFiles ?? [],
@@ -212,11 +377,10 @@ export async function runDryRunValidator(zipFilePath: string): Promise<DryRunRes
       skippedFkRows: parsed.skippedFkRows ?? 0,
     };
 
-    if (!result.success && proc.error) {
+    if (proc.error) {
       result.errors.unshift(`Process error: ${proc.error.message}`);
     }
 
-    success = result.success;
     printReport(result);
     return result;
   } finally {
@@ -227,7 +391,7 @@ export async function runDryRunValidator(zipFilePath: string): Promise<DryRunRes
       const msg = cleanupError instanceof Error ? cleanupError.message : String(cleanupError);
       process.stderr.write(`Warning: failed to drop scratch database ${scratchDb}: ${msg}\n`);
     }
-    if (!success) {
+    if (!importSucceeded) {
       process.stderr.write(`\nRaw child output:\n${rawOutput}\n`);
     }
   }

@@ -4,77 +4,53 @@ jest.mock("../../src/modules/logger", () => ({
   error: jest.fn(),
 }));
 
-const modelNames = [
-  "ArticleContents02",
-  "Article",
-  "Prompt",
-  "ArticleEmbedding",
-];
+const mockCreateBackup = jest.fn();
+jest.mock("@newsnexus/db-manager", () => ({
+  createDatabaseBackupZipFile: mockCreateBackup,
+}));
 
-const dbMock: Record<string, any> = {
-  sequelize: {
-    query: jest.fn(),
-  },
-  initModels: jest.fn(),
-  helperValue: "not-a-model",
-  BACKUP_EXCLUDED_MODELS: ["ArticleEmbedding"],
-};
+import { createDatabaseBackupZipFile } from "../../src/modules/adminDb";
 
-for (const name of modelNames) {
-  dbMock[name] = {
-    findAll: jest.fn().mockResolvedValue(
-      name === "ArticleContents02"
-        ? [{ id: 1, articleId: 10, content: "Article content", status: "success" }]
-        : [],
-    ),
-    bulkCreate: jest.fn(),
-  };
-}
-
-jest.mock("@newsnexus/db-models", () => dbMock);
-
+// Table export behavior is tested in db-manager.
 describe("adminDb module", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    mockCreateBackup.mockReset();
+    mockCreateBackup.mockResolvedValue({ backupPath: "/backups/db_backup_1.zip" });
   });
 
-  test("createDatabaseBackupZipFile includes dynamically exported retained models", async () => {
-    const fs = await import("fs");
-    const os = await import("os");
-    const path = await import("path");
-    const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "api-admin-db-backup-"));
-    process.env.PATH_DB_BACKUPS = tempDir;
-
-    const { createDatabaseBackupZipFile } = await import("../../src/modules/adminDb");
-
-    const zipFilePath = await createDatabaseBackupZipFile();
-
-    expect(dbMock.ArticleContents02.findAll).toHaveBeenCalledWith({ raw: true });
-    expect(dbMock.Article.findAll).toHaveBeenCalledWith({ raw: true });
-    expect(zipFilePath).toContain("db_backup_");
-
-    await fs.promises.rm(tempDir, { recursive: true, force: true });
+  test("returns the ZIP path from the db-manager exporter", async () => {
+    await expect(createDatabaseBackupZipFile()).resolves.toBe("/backups/db_backup_1.zip");
+    expect(mockCreateBackup).toHaveBeenCalledWith({ suffix: "" });
   });
 
-  test("createDatabaseBackupZipFile skips models in BACKUP_EXCLUDED_MODELS", async () => {
-    const fs = await import("fs");
-    const os = await import("os");
-    const path = await import("path");
-    const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "api-admin-db-backup-"));
-    process.env.PATH_DB_BACKUPS = tempDir;
-    dbMock.ArticleEmbedding.findAll.mockResolvedValue([
-      { id: 1, articleId: 10, embedding: Buffer.from([1, 2, 3]) },
-    ]);
+  test("passes the filename suffix", async () => {
+    await createDatabaseBackupZipFile("_last_before_db_delete");
+    expect(mockCreateBackup).toHaveBeenCalledWith({ suffix: "_last_before_db_delete" });
+  });
 
-    const { createDatabaseBackupZipFile } = await import("../../src/modules/adminDb");
+  test("refuses a second backup until the first one finishes", async () => {
+    let finishFirst: (value: { backupPath: string }) => void = () => undefined;
+    mockCreateBackup.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishFirst = resolve;
+      }),
+    );
 
-    const zipFilePath = await createDatabaseBackupZipFile();
+    const first = createDatabaseBackupZipFile();
+    await expect(createDatabaseBackupZipFile()).rejects.toMatchObject({
+      code: "BACKUP_IN_PROGRESS",
+    });
+    expect(mockCreateBackup).toHaveBeenCalledTimes(1);
 
-    // The excluded model is never read, so it cannot be written to a CSV.
-    expect(dbMock.ArticleEmbedding.findAll).not.toHaveBeenCalled();
-    expect(dbMock.ArticleContents02.findAll).toHaveBeenCalledWith({ raw: true });
-    expect(zipFilePath).toContain("db_backup_");
+    finishFirst({ backupPath: "/backups/first.zip" });
+    await expect(first).resolves.toBe("/backups/first.zip");
+    await expect(createDatabaseBackupZipFile()).resolves.toBe("/backups/db_backup_1.zip");
+  });
 
-    await fs.promises.rm(tempDir, { recursive: true, force: true });
+  test("allows a new backup after a failure", async () => {
+    mockCreateBackup.mockRejectedValueOnce(new Error("disk full"));
+
+    await expect(createDatabaseBackupZipFile()).rejects.toThrow("disk full");
+    await expect(createDatabaseBackupZipFile()).resolves.toBe("/backups/db_backup_1.zip");
   });
 });
