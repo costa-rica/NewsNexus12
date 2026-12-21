@@ -29,18 +29,6 @@ describe("Database status module", () => {
 
   describe("getDatabaseStatus()", () => {
     it("returns correct counts when database has articles, relevant, and approved records", async () => {
-      // Mock ArticleIsRelevant.findAll
-      (ArticleIsRelevant.findAll as jest.Mock).mockResolvedValue([
-        { articleId: 1 },
-        { articleId: 2 },
-      ]);
-
-      // Mock ArticleApproved.findAll
-      (ArticleApproved.findAll as jest.Mock).mockResolvedValue([
-        { articleId: 3 },
-        { articleId: 4 },
-      ]);
-
       // Mock Article.count (first call - total articles)
       // Mock Article.count (second call - old articles)
       // Mock Article.count (third call - deletable old articles)
@@ -67,8 +55,6 @@ describe("Database status module", () => {
 
     it("returns zero counts when all tables are empty", async () => {
       // Mock empty results
-      (ArticleIsRelevant.findAll as jest.Mock).mockResolvedValue([]);
-      (ArticleApproved.findAll as jest.Mock).mockResolvedValue([]);
       (Article.count as jest.Mock).mockResolvedValue(0);
       (ArticleIsRelevant.count as jest.Mock).mockResolvedValue(0);
       (ArticleApproved.count as jest.Mock).mockResolvedValue(0);
@@ -82,47 +68,28 @@ describe("Database status module", () => {
       expect(result.deletableOldArticles).toBe(0);
     });
 
-    it("computes deletableOldArticles by excluding articles in ArticleIsRelevant and ArticleApproved", async () => {
-      // Articles 1 and 2 are in ArticleIsRelevant
-      (ArticleIsRelevant.findAll as jest.Mock).mockResolvedValue([
-        { articleId: 1 },
-        { articleId: 2 },
-      ]);
-
-      // Articles 3 and 4 are in ArticleApproved
-      (ArticleApproved.findAll as jest.Mock).mockResolvedValue([
-        { articleId: 3 },
-        { articleId: 4 },
-      ]);
-
+    it("excludes protected articles in SQL without loading their ids", async () => {
       (Article.count as jest.Mock)
         .mockResolvedValueOnce(100) // totalArticles
         .mockResolvedValueOnce(50) // oldArticles
-        .mockResolvedValueOnce(46); // deletableOldArticles (50 - 4 protected)
-
+        .mockResolvedValueOnce(46); // deletableOldArticles
       (ArticleIsRelevant.count as jest.Mock).mockResolvedValue(0);
       (ArticleApproved.count as jest.Mock).mockResolvedValue(0);
 
       const result = await getDatabaseStatus();
 
-      // Verify that Article.count was called with Op.notIn for protected IDs
-      const lastCall = (Article.count as jest.Mock).mock.calls[2];
-      const whereClause = lastCall[0].where[Op.and];
-
-      expect(whereClause).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            id: { [Op.notIn]: expect.arrayContaining([1, 2, 3, 4]) },
-          }),
-        ]),
-      );
-
+      const conditions = (Article.count as jest.Mock).mock.calls[2][0].where[Op.and];
+      const sql = conditions
+        .map((condition: { val?: string }) => condition.val ?? "")
+        .join(" ");
+      expect(sql).toContain('NOT EXISTS (SELECT 1 FROM "ArticleIsRelevants"');
+      expect(sql).toContain('NOT EXISTS (SELECT 1 FROM "ArticleApproveds"');
+      expect(ArticleIsRelevant.findAll).not.toHaveBeenCalled();
+      expect(ArticleApproved.findAll).not.toHaveBeenCalled();
       expect(result.deletableOldArticles).toBe(46);
     });
 
     it("uses the default 180-day threshold when no argument is passed", async () => {
-      (ArticleIsRelevant.findAll as jest.Mock).mockResolvedValue([]);
-      (ArticleApproved.findAll as jest.Mock).mockResolvedValue([]);
       (Article.count as jest.Mock).mockResolvedValue(0);
       (ArticleIsRelevant.count as jest.Mock).mockResolvedValue(0);
       (ArticleApproved.count as jest.Mock).mockResolvedValue(0);
@@ -138,8 +105,6 @@ describe("Database status module", () => {
     });
 
     it("uses a custom threshold when a daysOldThreshold argument is provided", async () => {
-      (ArticleIsRelevant.findAll as jest.Mock).mockResolvedValue([]);
-      (ArticleApproved.findAll as jest.Mock).mockResolvedValue([]);
       (Article.count as jest.Mock).mockResolvedValue(0);
       (ArticleIsRelevant.count as jest.Mock).mockResolvedValue(0);
       (ArticleApproved.count as jest.Mock).mockResolvedValue(0);
@@ -156,8 +121,6 @@ describe("Database status module", () => {
     });
 
     it("returns a cutoffDate string in YYYY-MM-DD format", async () => {
-      (ArticleIsRelevant.findAll as jest.Mock).mockResolvedValue([]);
-      (ArticleApproved.findAll as jest.Mock).mockResolvedValue([]);
       (Article.count as jest.Mock).mockResolvedValue(0);
       (ArticleIsRelevant.count as jest.Mock).mockResolvedValue(0);
       (ArticleApproved.count as jest.Mock).mockResolvedValue(0);
@@ -173,74 +136,7 @@ describe("Database status module", () => {
       expect(isNaN(parsedDate.getTime())).toBe(false);
     });
 
-    it("handles overlapping articleIds in ArticleIsRelevant and ArticleApproved", async () => {
-      // Article 1 appears in both tables
-      (ArticleIsRelevant.findAll as jest.Mock).mockResolvedValue([
-        { articleId: 1 },
-        { articleId: 2 },
-      ]);
-
-      (ArticleApproved.findAll as jest.Mock).mockResolvedValue([
-        { articleId: 1 }, // Overlapping with ArticleIsRelevant
-        { articleId: 3 },
-      ]);
-
-      (Article.count as jest.Mock)
-        .mockResolvedValueOnce(100) // totalArticles
-        .mockResolvedValueOnce(50) // oldArticles
-        .mockResolvedValueOnce(47); // deletableOldArticles
-
-      (ArticleIsRelevant.count as jest.Mock).mockResolvedValue(0);
-      (ArticleApproved.count as jest.Mock).mockResolvedValue(0);
-
-      const result = await getDatabaseStatus();
-
-      // Verify protected IDs are deduplicated (1, 2, 3) not (1, 2, 1, 3)
-      const lastCall = (Article.count as jest.Mock).mock.calls[2];
-      const whereClause = lastCall[0].where[Op.and];
-      const notInClause = whereClause.find(
-        (condition: { id?: { [Op.notIn]?: number[] } }) => condition.id,
-      );
-
-      expect(notInClause.id[Op.notIn]).toHaveLength(3);
-      expect(notInClause.id[Op.notIn]).toEqual(
-        expect.arrayContaining([1, 2, 3]),
-      );
-    });
-
-    it("calls findAll with correct attributes for ArticleIsRelevant", async () => {
-      (ArticleIsRelevant.findAll as jest.Mock).mockResolvedValue([]);
-      (ArticleApproved.findAll as jest.Mock).mockResolvedValue([]);
-      (Article.count as jest.Mock).mockResolvedValue(0);
-      (ArticleIsRelevant.count as jest.Mock).mockResolvedValue(0);
-      (ArticleApproved.count as jest.Mock).mockResolvedValue(0);
-
-      await getDatabaseStatus();
-
-      expect(ArticleIsRelevant.findAll).toHaveBeenCalledWith({
-        attributes: ["articleId"],
-        raw: true,
-      });
-    });
-
-    it("calls findAll with correct attributes for ArticleApproved", async () => {
-      (ArticleIsRelevant.findAll as jest.Mock).mockResolvedValue([]);
-      (ArticleApproved.findAll as jest.Mock).mockResolvedValue([]);
-      (Article.count as jest.Mock).mockResolvedValue(0);
-      (ArticleIsRelevant.count as jest.Mock).mockResolvedValue(0);
-      (ArticleApproved.count as jest.Mock).mockResolvedValue(0);
-
-      await getDatabaseStatus();
-
-      expect(ArticleApproved.findAll).toHaveBeenCalledWith({
-        attributes: ["articleId"],
-        raw: true,
-      });
-    });
-
     it("calls ArticleIsRelevant.count with correct parameters for irrelevant articles", async () => {
-      (ArticleIsRelevant.findAll as jest.Mock).mockResolvedValue([]);
-      (ArticleApproved.findAll as jest.Mock).mockResolvedValue([]);
       (Article.count as jest.Mock).mockResolvedValue(0);
       (ArticleIsRelevant.count as jest.Mock).mockResolvedValue(0);
       (ArticleApproved.count as jest.Mock).mockResolvedValue(0);
@@ -255,8 +151,6 @@ describe("Database status module", () => {
     });
 
     it("calls ArticleApproved.count with correct parameters for approved articles", async () => {
-      (ArticleIsRelevant.findAll as jest.Mock).mockResolvedValue([]);
-      (ArticleApproved.findAll as jest.Mock).mockResolvedValue([]);
       (Article.count as jest.Mock).mockResolvedValue(0);
       (ArticleIsRelevant.count as jest.Mock).mockResolvedValue(0);
       (ArticleApproved.count as jest.Mock).mockResolvedValue(0);

@@ -1,6 +1,6 @@
 ---
 created_at: 2026-12-21T21:11:11Z
-updated_at: 2026-12-21T21:11:11Z
+updated_at: 2026-12-21T21:21:36Z
 created_by: claude (opus-5.5) nicksmacbookair
 modified_by: claude (opus-5.5) nicksmacbookair
 ---
@@ -38,80 +38,80 @@ Covers sections 1, 2, 3, and 7. Export changes are in `db-manager/src/modules/ba
 
 ### Options and constant
 
-- [ ] Add and export `BACKUP_BATCH_SIZE = 5000`.
-- [ ] Change the signature to `createDatabaseBackupZipFile({ suffix = "", batchSize = BACKUP_BATCH_SIZE } = {})`. The CLI call without arguments must keep working. `batchSize` exists so tests can use small batches. Reject values that are not positive integers.
+- [x] Add and export `BACKUP_BATCH_SIZE = 5000`.
+- [x] Change the signature to `createDatabaseBackupZipFile({ suffix = "", batchSize = BACKUP_BATCH_SIZE } = {})`. The CLI call without arguments must keep working. `batchSize` exists so tests can use small batches. Reject values that are not positive integers.
 
 ### Reserve files for each run
 
-- [ ] Create the backup root with `recursive: true`, then the run directory without it.
-- [ ] If the run directory exists (`EEXIST`), or the matching ZIP exists, wait at least 100 ms and retry with a fresh timestamp. If only the ZIP exists, first remove the empty directory this run just made.
-- [ ] After five failed tries, throw a clear error. Rethrow any other file system error at once.
-- [ ] Name files `db_backup_<15 digit timestamp><suffix>`, as today.
-- [ ] Open the ZIP with the `wx` flag. Record that this run owns it only after it opens.
-- [ ] In failure cleanup, remove the directory only if this run reserved it, and the ZIP only if this run opened it.
+- [x] Create the backup root with `recursive: true`, then the run directory without it.
+- [x] If the run directory exists (`EEXIST`), or the matching ZIP exists, wait at least 100 ms and retry with a fresh timestamp. If only the ZIP exists, first remove the empty directory this run just made.
+- [x] After five failed tries, throw a clear error. Rethrow any other file system error at once.
+- [x] Name files `db_backup_<15 digit timestamp><suffix>`, as today.
+- [x] Open the ZIP with the `wx` flag. Record that this run owns it only after it opens.
+- [x] In failure cleanup, remove the directory only if this run reserved it, and the ZIP only if this run opened it.
 
 ### Read in batches from one snapshot
 
-- [ ] Wrap all table reads in one `sequelize.transaction` with `isolationLevel: REPEATABLE_READ`. Use `sequelize` from `@newsnexus/db-models`.
-- [ ] As the first statement in the callback, run `SET TRANSACTION READ ONLY` through that same transaction. Do not rely on Sequelize's `readOnly` option.
-- [ ] For each model, call `findAll` with `raw: true`, `where: { id: { [Op.gt]: lastId } }`, `order: [["id", "ASC"]]`, `limit: batchSize`, and the transaction. Omit `where` on the first batch.
-- [ ] Stop when a batch has fewer rows than `batchSize`. A table that is an exact multiple of the batch size needs one extra, empty read.
-- [ ] Throw an error naming the table if the last `id` in a batch is missing or did not increase. This prevents an endless loop.
-- [ ] Process tables one at a time. Do not collect batches in an array.
-- [ ] Let the transaction finish before writing the manifest and starting the ZIP.
+- [x] Wrap all table reads in one `sequelize.transaction` with `isolationLevel: REPEATABLE_READ`. Use `sequelize` from `@newsnexus/db-models`.
+- [x] As the first statement in the callback, run `SET TRANSACTION READ ONLY` through that same transaction. Do not rely on Sequelize's `readOnly` option.
+- [x] For each model, call `findAll` with `raw: true`, `where: { id: { [Op.gt]: lastId } }`, `order: [["id", "ASC"]]`, `limit: batchSize`, and the transaction. Omit `where` on the first batch.
+- [x] Stop when a batch has fewer rows than `batchSize`. A table that is an exact multiple of the batch size needs one extra, empty read.
+- [x] Throw an error naming the table if the last `id` in a batch is missing or did not increase. This prevents an endless loop.
+- [x] Process tables one at a time. Do not collect batches in an array.
+- [x] Let the transaction finish before writing the manifest and starting the ZIP.
 
 ### Write each batch
 
-- [ ] Take `fields` from the first row and pass them to every json2csv `Parser`. Use `header: false` after the first batch.
-- [ ] Put one `\n` before every batch except the first, with no newline at the end of the file. This matches today's output.
-- [ ] Append with a file handle and await each write. Close the handle in a `finally` block.
-- [ ] Update the row count, byte count, and SHA-256 from the same buffer that is written.
-- [ ] Keep today's handling of empty tables: no CSV, and a manifest entry with zero rows and null file details.
-- [ ] Keep the "No data found in any tables" error and its cleanup.
+- [x] Take `fields` from the first row and pass them to every json2csv `Parser`. Use `header: false` after the first batch.
+- [x] Put one `\n` before every batch except the first, with no newline at the end of the file. This matches today's output.
+- [x] Append with a file handle and await each write. Close the handle in a `finally` block.
+- [x] Update the row count, byte count, and SHA-256 from the same buffer that is written.
+- [x] Keep today's handling of empty tables: no CSV, and a manifest entry with zero rows and null file details.
+- [x] Keep the "No data found in any tables" error and its cleanup.
 
 ### Logging
 
-- [ ] Log each table's start, then its finish with rows, bytes, elapsed milliseconds, and heap used in MB.
-- [ ] Log one completion line with total, export, and ZIP milliseconds, plus total rows, ZIP bytes, and batch size.
-- [ ] Include elapsed milliseconds in the failure log.
-- [ ] Write these through the logger only. Standard output carries the result line that the weekly flow reads.
+- [x] Log each table's start, then its finish with rows, bytes, elapsed milliseconds, and heap used in MB.
+- [x] Log one completion line with total, export, and ZIP milliseconds, plus total rows, ZIP bytes, and batch size.
+- [x] Include elapsed milliseconds in the failure log.
+- [x] Write these through the logger only. Standard output carries the result line that the weekly flow reads.
 
 ### Status summary after a backup
 
 `--create_backup` ends by calling `getDatabaseStatus()`. A heap crash there would fail the weekly flow's backup phase even though the ZIP is complete.
 
-- [ ] In `getDatabaseStatus()`, remove the two `findAll` calls and the ID set. Count deletable articles in SQL with two `NOT EXISTS` checks, on `ArticleIsRelevants` and `ArticleApproveds`.
-- [ ] Keep today's meaning: any row in either table protects the article, whatever its `isRelevant` or `isApproved` value.
-- [ ] Keep every returned field, the log summary, and the exit code 1 when the status step fails.
-- [ ] Do not change `deleteArticles.ts`. It uses the same ID-loading pattern, but that is separate work.
+- [x] In `getDatabaseStatus()`, remove the two `findAll` calls and the ID set. Count deletable articles in SQL with two `NOT EXISTS` checks, on `ArticleIsRelevants` and `ArticleApproveds`.
+- [x] Keep today's meaning: any row in either table protects the article, whatever its `isRelevant` or `isApproved` value.
+- [x] Keep every returned field, the log summary, and the exit code 1 when the status step fails.
+- [x] Do not change `deleteArticles.ts`. It uses the same ID-loading pattern, but that is separate work.
 
 ### Tests in `db-manager/tests/modules/backup.test.ts`
 
-- [ ] Add a `sequelize.transaction` mock that runs its callback. Give every mocked row an `id`, since some current fixtures have none.
-- [ ] Multiple batches give one header, every row, and ascending `id` order.
-- [ ] Batched output is identical to whole-table json2csv output. Cover dates, quotes, line breaks, nulls, JSON, and an exact multiple of the batch size.
-- [ ] Manifest row counts, sizes, and hashes match the files in the ZIP.
-- [ ] `SET TRANSACTION READ ONLY` runs before the first `findAll`, and both use the same transaction. The isolation level is `REPEATABLE_READ`.
-- [ ] A failure in a later batch leaves no directory or ZIP behind.
-- [ ] A missing or repeated `id` fails with the table name.
-- [ ] Two simultaneous exports with the same first timestamp produce two intact ZIPs, each matching its manifest.
-- [ ] A run that fails after a collision leaves the other run's files untouched.
-- [ ] The suffix appears in the ZIP name.
-- [ ] The completion log includes total time, and the failure log includes elapsed time.
+- [x] Add a `sequelize.transaction` mock that runs its callback. Give every mocked row an `id`, since some current fixtures have none.
+- [x] Multiple batches give one header, every row, and ascending `id` order.
+- [x] Batched output is identical to whole-table json2csv output. Cover dates, quotes, line breaks, nulls, JSON, and an exact multiple of the batch size.
+- [x] Manifest row counts, sizes, and hashes match the files in the ZIP.
+- [x] `SET TRANSACTION READ ONLY` runs before the first `findAll`, and both use the same transaction. The isolation level is `REPEATABLE_READ`.
+- [x] A failure in a later batch leaves no directory or ZIP behind.
+- [x] A missing or repeated `id` fails with the table name.
+- [x] Two simultaneous exports with the same first timestamp produce two intact ZIPs, each matching its manifest.
+- [x] A run that fails after a collision leaves the other run's files untouched.
+- [x] The suffix appears in the ZIP name.
+- [x] The completion log includes total time, and the failure log includes elapsed time.
 
 ### Tests for the status summary
 
-- [ ] Update the mocks in `db-manager/tests/modules/status.test.ts`, and confirm no protected IDs are loaded.
-- [ ] Add a test against the `newsnexus_test_db_manager` database that the test setup creates. Mocks cannot prove the SQL is right.
-- [ ] Cover old and recent articles, both `isRelevant` values, both `isApproved` values, an article in both tables, and an unprotected article. The deletable count must match the current rules.
-- [ ] The existing exit code tests in `indexRouting.test.ts` still pass unchanged.
+- [x] Update the mocks in `db-manager/tests/modules/status.test.ts`, and confirm no protected IDs are loaded.
+- [x] Add a test against the `newsnexus_test_db_manager` database that the test setup creates. Mocks cannot prove the SQL is right.
+- [x] Cover old and recent articles, both `isRelevant` values, both `isApproved` values, an article in both tables, and an unprotected article. The deletable count must match the current rules.
+- [x] The existing exit code tests in `indexRouting.test.ts` still pass unchanged.
 
 ### Checks
 
-- [ ] `npm test --workspace @newsnexus/db-manager`
-- [ ] `npm run build --workspace @newsnexus/db-manager`
-- [ ] `npm test --workspace newsnexus12-ops`, to confirm the weekly flow still accepts the output.
-- [ ] Commit phase 2.
+- [x] `npm test --workspace @newsnexus/db-manager`
+- [x] `npm run build --workspace @newsnexus/db-manager`
+- [x] `npm test --workspace newsnexus12-ops`, to confirm the weekly flow still accepts the output.
+- [x] Commit phase 2.
 
 ## Phase 3: Restore check in the dry run
 
