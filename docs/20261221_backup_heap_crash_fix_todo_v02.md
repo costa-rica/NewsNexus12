@@ -1,6 +1,6 @@
 ---
 created_at: 2026-12-21T21:11:11Z
-updated_at: 2026-12-21T21:23:17Z
+updated_at: 2026-12-21T21:28:15Z
 created_by: claude (opus-5.5) nicksmacbookair
 modified_by: claude (opus-5.5) nicksmacbookair
 ---
@@ -178,18 +178,40 @@ Covers sections 5 and 6.
 
 Use new, disposable databases only. Never run `--drop_db` or `--zip_file` without `--dry_run` in this phase.
 
-- [ ] Create a new database named `newsnexus_backup_heap_test` and an empty temporary backup folder.
-- [ ] Set `PG_DATABASE` and `PATH_DB_BACKUPS` on the command line for every step. Confirm the `database target:` line names the test database before continuing.
-- [ ] Create the schema with `initModels()` and `sequelize.sync()`. Add articles, then about 1.6 million generated `ArticleDuplicateAnalyses` rows.
-- [ ] Add enough long `ArticleContents02` rows to make a CSV of roughly 400 MB.
-- [ ] Add at least 300,000 rows each to `ArticleIsRelevants` and `ArticleApproveds`, with some articles in both.
-- [ ] Run the compiled backup from `db-manager` with `node --max-old-space-size=512 dist/index.js --create_backup`. It must exit with code 0 and print exactly one `database_backup_created` line, including the status step.
-- [ ] Inside the export transaction, confirm that `SHOW transaction_read_only` returns `on` and `SHOW transaction_isolation` returns `repeatable read`. Use a temporary check and do not commit it.
-- [ ] Record the total time and each table's heap figure from the log. Heap use should stay roughly flat as the row count grows.
-- [ ] Run `unzip -t` on the ZIP, then the dry run. Every table count must match.
-- [ ] Make a copy of the ZIP in which one CSV repeats a primary key in place of another row. The dry run must fail and name that table.
-- [ ] Delete the test database, temporary folder, and test ZIPs that this phase created.
-- [ ] Note the results below this task and commit phase 5.
+- [x] Create a new database named `newsnexus_backup_heap_test` and an empty temporary backup folder.
+- [x] Set `PG_DATABASE` and `PATH_DB_BACKUPS` on the command line for every step. Confirm the `database target:` line names the test database before continuing.
+- [x] Create the schema with `initModels()` and `sequelize.sync()`. Add articles, then about 1.6 million generated `ArticleDuplicateAnalyses` rows.
+- [x] Add enough long `ArticleContents02` rows to make a CSV of roughly 400 MB.
+- [x] Add at least 300,000 rows each to `ArticleIsRelevants` and `ArticleApproveds`, with some articles in both.
+- [x] Run the compiled backup from `db-manager` with `node --max-old-space-size=512 dist/index.js --create_backup`. It must exit with code 0 and print exactly one `database_backup_created` line, including the status step.
+- [x] Inside the export transaction, confirm that `SHOW transaction_read_only` returns `on` and `SHOW transaction_isolation` returns `repeatable read`. Use a temporary check and do not commit it.
+- [x] Record the total time and each table's heap figure from the log. Heap use should stay roughly flat as the row count grows.
+- [x] Run `unzip -t` on the ZIP, then the dry run. Every table count must match.
+- [x] Make a copy of the ZIP in which one CSV repeats a primary key in place of another row. The dry run must fail and name that table.
+- [x] Delete the test database, temporary folder, and test ZIPs that this phase created.
+- [x] Note the results below this task and commit phase 5.
+
+### Phase 5 results
+
+Run on the Mac on December 21 against generated data. Server times will differ.
+
+| Table | Rows | CSV bytes | Time (ms) | Heap used (MB) |
+|---|---|---|---|---|
+| `Article` | 400,000 | 43,377,966 | 1,481 | 47 |
+| `ArticleApproved` | 300,000 | 24,239,088 | 1,022 | 46 |
+| `ArticleContents02` | 100,000 | 452,766,907 | 2,484 | 130 |
+| `ArticleDuplicateAnalysis` | 1,600,000 | 225,733,106 | 6,550 | 79 |
+| `ArticleIsRelevant` | 300,000 | 22,727,862 | 944 | 74 |
+
+- With a 512 MB heap, the new backup exited with code 0 and printed one success line. Total time was 17.1 seconds: 12.5 for export and 4.5 for the ZIP.
+- Heap figures are readings taken as each table finished, not peaks.
+- The previous exporter ran out of heap on the same data with the same limit.
+- The snapshot was read-only and `repeatable read`. A row added during the export was not in the backup.
+- `unzip -t` found no errors. The dry run matched all 31 tables.
+- A ZIP with one repeated primary key failed the dry run: `ArticleApproved` expected 300,000 and found 299,999. The import itself still reported all 2,700,001 rows.
+- The compiled API module completed a backup under the same limit and refused a second one while it ran. This called the module directly, not through HTTP or the portal.
+- The generated text is repetitive, so real ZIPs will be larger and take longer to compress.
+- The test database, backup folders, and ZIPs were removed.
 
 ## Phase 6: Validate on `nws-nn12dev`
 
