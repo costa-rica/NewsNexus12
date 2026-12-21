@@ -1,8 +1,8 @@
 ---
 created_at: 2026-12-14T18:21:05Z
-updated_at: 2026-12-14T18:50:11Z
+updated_at: 2026-12-21T19:33:15Z
 created_by: claude (opus-5.5) nicksmacbookair
-modified_by: claude (opus-5.5) nicksmacbookair
+modified_by: codex (gpt-6.1-sol) nicksmacbookair
 ---
 
 # voice-chat-agent Todo
@@ -162,9 +162,9 @@ Follow `workflows/server_snapshot.md`. Read only. Change nothing on the host.
 
 ### nn12prod
 
-- [ ] Hermes fetches and checks out `dev_44_voice_chat_agent_01`.
-- [ ] Hermes reviews `voice-chat-agent/` and writes `server_snapshots/nn12prod.md` with production-only facts: data volume, backup age, and recent errors.
-- [ ] Commit, push, then check out `main` again. Confirm with `git branch --show-current`.
+- [x] Hermes synchronizes the production checkout. Completed on `main` under the later operator override recorded in `server_snapshots/nn12prod.md`.
+- [x] Hermes reviews `voice-chat-agent/` and writes `server_snapshots/nn12prod.md` with production-only facts: data volume, backup age, and recent errors.
+- [x] Commit and publish the production findings on `main`, per the operator override. Commit `e2a8974` is present locally and on the synchronized main history. The snapshot records that no branch switch occurred.
 
 ### Mac follow-up
 
@@ -173,18 +173,19 @@ Follow `workflows/server_snapshot.md`. Read only. Change nothing on the host.
 
 ## Phase 4: First run (Nick)
 
-- [ ] The Mac agent runs flat_export.
+- [x] The Mac agent runs flat_export.
 - [ ] Nick sets up the new Claude chat Project and uploads `voice-chat-agent/flat_export/`.
 - [ ] Nick holds a test conversation covering weekly-flow-02, AI Approver V02, and the deploy process.
-- [ ] The voice agent drafts the first session file. Nick relays it to the Mac agent, which saves it in `sessions/`.
+- [x] The voice agent drafts the first session file. Nick relays it to the Mac agent, which saves it in `sessions/`.
 - [ ] Run the end-of-phase check and commit.
 
 ## Phase 5: First loop (agents)
 
-- [ ] Follow `workflows/process_session.md` on the first session file.
+- [x] Follow `workflows/process_session.md` on the first session file.
 - [ ] Answer each open question in place, on the Mac or nn12dev as suggested.
-- [ ] Fold lasting facts into `nn12_context/`.
-- [ ] Re-run flat_export. Nick re-uploads.
+- [x] Fold lasting facts into `nn12_context/`.
+- [x] Re-run flat_export. The local export contains the current session, production snapshot and refreshed context.
+- [ ] Nick confirms uploading the latest export to the Claude Project.
 - [ ] Code tasks from the session are not part of this todo. Note each one in the session as handed off.
 - [ ] Run the end-of-phase check, commit, and push.
 
@@ -198,3 +199,13 @@ Follow `workflows/server_snapshot.md`. Read only. Change nothing on the host.
 
 - Nick deferred the nn12prod snapshot until the Phase 4 test conversation shows a gap that only production can answer.
 - Phase 4 can start without it.
+
+## Completion review
+
+- Both host snapshots and their session answers are present. Commits `298b2a3` and `78b735d` fold the observations into context.
+- The first session is saved as `sessions/20261214_session_01.md` and committed in `fd067b7`. Its completed read-only reporting covers both hosts.
+- The local export matches the current session, production snapshot and environment context.
+- Phase 4 still needs confirmation that the Project upload and test conversation covered weekly-flow-02, AI Approver V02 and deployment. The saved session establishes a conversation occurred, but does not establish that coverage.
+- Session Open Question 2 awaits Nick’s restore-permission decision. Technical questions 1, 3 and 4 have agent answers. Keep the answer-each-question item open until that operator decision is recorded.
+- Application implementation tasks in the session remain open. Record their separate-work handoff to satisfy the todo’s handoff item.
+- Final phase checks, checklist commit/publication and confirmation of the latest Project upload remain open. Phase 4’s existing session commit is evidenced, but its complete end-of-phase check is unverified.
