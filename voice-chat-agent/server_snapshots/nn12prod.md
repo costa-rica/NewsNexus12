@@ -184,5 +184,5 @@ This is the newest existing readable archive, not a newly generated backup. Only
 
 - Archive CRCs, manifest/CSV parity, restorability, and recovery copies were not checked. Archive creation and HTTP success do not prove recovery validity.
 - This successful production test qualifies the earlier production-pending statements; it does not authorize future backups, restores, production changes, or crash reproduction.
-- [Production backup and AI worker verification](../../docs/20261221_nn12prod_backup_success_ai_continuity_v01.md) contains the timeline, counts, limitations, and evidence provenance.
+- [Production backup and AI worker verification](../../docs/archive/202612/20261221_nn12prod_backup_success_ai_continuity_v01.md) contains the timeline, counts, limitations, and evidence provenance.
 - Evidence: read-only service/journal inspection, summarized API file logs, ZIP metadata, worker run status, and PostgreSQL timestamp queries. No credentials, raw logs, address literals, or private configuration are included.

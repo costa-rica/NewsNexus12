@@ -22,4 +22,4 @@ Retained production journals show nine API heap-exhaustion crashes between May a
 - Backup batching should prevent the backup-linked crashes but cannot be claimed to prevent November 26.
 - August: the report attributed backup pressure to loading a whole table and building its CSV in memory. Its batch-export recommendations describe proposed changes.
 
-Sources: `voice-chat-agent/reference_docs/20261214_NewsNexus12_Backup_And_API_Crash_Review.md`, `docs/20261214_november_26_api_crash_incident_report_v01.md`, `docs/20260810_NewsNexus12_database_backup_memory_fix.md`.
+Sources: `voice-chat-agent/reference_docs/20261214_NewsNexus12_Backup_And_API_Crash_Review.md`, `docs/20261214_november_26_api_crash_incident_report_v01.md`, `docs/archive/202608/20260810_NewsNexus12_database_backup_memory_fix.md`.
