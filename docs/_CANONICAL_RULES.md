@@ -1,6 +1,6 @@
 ---
 created_at: 2026-11-03T19:36:12Z
-updated_at: 2026-12-14T18:33:11Z
+updated_at: 2026-12-21T21:23:03Z
 created_by: nick
 modified_by: claude (opus-5.5) nicksmacbookair
 ---
@@ -67,7 +67,7 @@ cd worker-node && npm run build
 cd worker-node && npm test
 ```
 
-No test frameworks are configured for db-models, portal, or worker-python. db-manager uses Jest (201 tests).
+No test frameworks are configured for db-models, portal, or worker-python. db-manager uses Jest (265 tests).
 
 ## Architecture Details
 

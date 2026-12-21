@@ -1,6 +1,6 @@
 ---
 created_at: 2026-12-21T21:11:11Z
-updated_at: 2026-12-21T21:22:42Z
+updated_at: 2026-12-21T21:23:17Z
 created_by: claude (opus-5.5) nicksmacbookair
 modified_by: claude (opus-5.5) nicksmacbookair
 ---
@@ -148,31 +148,31 @@ Covers section 4. Work in `db-manager/src/modules/dryRunValidator.ts`.
 
 Covers sections 5 and 6.
 
-- [ ] Export `createDatabaseBackupZipFile` from `db-manager/src/lib.ts`, then rebuild db-manager. The API loads the compiled `dist/lib.js`.
-- [ ] Replace the exporter in `api/src/modules/adminDb.ts` with a wrapper. Keep its name, its `suffix = ""` parameter, and its string return value, taken from `backupPath`.
-- [ ] Remove the table reading, CSV, and ZIP code from that file. Keep `json2csv` and `archiver` in `api/package.json`, because `api/src/modules/reports.ts` uses them.
-- [ ] Add a module-level "backup running" flag. Set it before the first await and clear it in `finally`.
-- [ ] When the flag is set, throw an error with `code: "BACKUP_IN_PROGRESS"`.
-- [ ] In `api/src/routes/adminDb.ts`, return HTTP 409 for that code from both `GET /create-database-backup` and `DELETE /the-entire-database`. Use `{ result: false, message: "A database backup is already running." }`. Leave other errors as HTTP 500.
-- [ ] Confirm `DELETE /the-entire-database` deletes nothing when its backup fails or is refused.
+- [x] Export `createDatabaseBackupZipFile` from `db-manager/src/lib.ts`, then rebuild db-manager. The API loads the compiled `dist/lib.js`.
+- [x] Replace the exporter in `api/src/modules/adminDb.ts` with a wrapper. Keep its name, its `suffix = ""` parameter, and its string return value, taken from `backupPath`.
+- [x] Remove the table reading, CSV, and ZIP code from that file. Keep `json2csv` and `archiver` in `api/package.json`, because `api/src/modules/reports.ts` uses them.
+- [x] Add a module-level "backup running" flag. Set it before the first await and clear it in `finally`.
+- [x] When the flag is set, throw an error with `code: "BACKUP_IN_PROGRESS"`.
+- [x] In `api/src/routes/adminDb.ts`, return HTTP 409 for that code from both `GET /create-database-backup` and `DELETE /the-entire-database`. Use `{ result: false, message: "A database backup is already running." }`. Leave other errors as HTTP 500.
+- [x] Confirm `DELETE /the-entire-database` deletes nothing when its backup fails or is refused.
 
 ### Tests
 
-- [ ] Rewrite `api/tests/modules/adminDb.module.test.ts` to mock `@newsnexus/db-manager`. Table export behavior is now tested in db-manager.
-- [ ] The wrapper passes the suffix and returns the ZIP path.
-- [ ] A second call during a running backup is refused. A new call works after both success and failure.
-- [ ] In `api/tests/admin/adminDb.routes.test.ts`, both routes return 409 for `BACKUP_IN_PROGRESS`, and ordinary errors still return 500.
+- [x] Rewrite `api/tests/modules/adminDb.module.test.ts` to mock `@newsnexus/db-manager`. Table export behavior is now tested in db-manager.
+- [x] The wrapper passes the suffix and returns the ZIP path.
+- [x] A second call during a running backup is refused. A new call works after both success and failure.
+- [x] In `api/tests/admin/adminDb.routes.test.ts`, both routes return 409 for `BACKUP_IN_PROGRESS`, and ordinary errors still return 500.
 
 ### Documentation
 
-- [ ] Update `docs/api-documentation/endpoints/admin-db.md`: the 409 response, batched export, manifest, and actual filename format.
-- [ ] Update `db-manager/AGENTS.md` and `db-manager/README.md`: batched export, `BACKUP_BATCH_SIZE`, timing logs, and the dry-run count check. Correct the test count in `db-manager/AGENTS.md` and in `docs/_CANONICAL_RULES.md`.
+- [x] Update `docs/api-documentation/endpoints/admin-db.md`: the 409 response, batched export, manifest, and actual filename format.
+- [x] Update `db-manager/AGENTS.md` and `db-manager/README.md`: batched export, `BACKUP_BATCH_SIZE`, timing logs, and the dry-run count check. Correct the test count in `db-manager/AGENTS.md` and in `docs/_CANONICAL_RULES.md`.
 
 ### Checks
 
-- [ ] `npm test --workspace newsnexus12api`
-- [ ] `npm run build:backend`
-- [ ] Commit phase 4.
+- [x] `npm test --workspace newsnexus12api`
+- [x] `npm run build:backend`
+- [x] Commit phase 4.
 
 ## Phase 5: Local check with real Postgres
 

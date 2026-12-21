@@ -123,6 +123,16 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function isBackupInProgress(error: unknown): boolean {
+  return (error as { code?: string } | null)?.code === "BACKUP_IN_PROGRESS";
+}
+
+function sendBackupInProgress(res: Response): Response {
+  return res
+    .status(409)
+    .json({ result: false, message: "A database backup is already running." });
+}
+
 router.get(
   "/table/:tableName",
   authenticateToken,
@@ -174,6 +184,9 @@ router.get(
         backupFile: zipFilePath,
       });
     } catch (error) {
+      if (isBackupInProgress(error)) {
+        return sendBackupInProgress(res);
+      }
       logger.error("Error creating database backup:", error);
       res.status(500).json({
         result: false,
@@ -455,6 +468,9 @@ router.delete(
         backupFile: backupPath,
       });
     } catch (error) {
+      if (isBackupInProgress(error)) {
+        return sendBackupInProgress(res);
+      }
       logger.error("Error deleting the database:", error);
       res.status(500).json({
         result: false,

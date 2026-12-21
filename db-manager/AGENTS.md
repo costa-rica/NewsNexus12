@@ -15,7 +15,7 @@ npm start
 # Build TypeScript to dist/
 npm run build
 
-# Run tests (Jest, 201 tests)
+# Run tests (Jest, 265 tests)
 npm test
 
 # Clean compiled output
@@ -88,9 +88,13 @@ stdout/stderr are discarded because the app logs to its own Winston log file. Us
 - **Date sanitization:** Invalid dates in imported CSVs are normalized to NULL with warnings.
 - **Boolean coercion:** SQLite-style `"0"`/`"1"` boolean values are converted to Postgres booleans on import.
 - **Sequence reset:** After import, all serial `id` sequences are reset to `MAX(id)` so new inserts do not collide.
+- **Batched backup:** `--create_backup` reads each table in batches of `BACKUP_BATCH_SIZE` (5,000, set in `src/modules/backup.ts`) and appends each batch to the CSV, so memory use does not grow with table size. All reads share one read-only snapshot. The API's portal backup uses this same exporter.
+- **Backup files:** Each run reserves its own directory and never overwrites an existing ZIP. A failed run removes only its own files.
+- **Backup timing:** The log records rows, bytes, time, and heap used for each table, then one `Backup timing:` line with total, export, and ZIP times.
 - **Backup exclusions:** `--create_backup` skips models in `BACKUP_EXCLUDED_MODELS` from `@newsnexus/db-models` (currently `ArticleEmbedding`): no CSV and no manifest entry. After `--zip_file`, `ArticleEmbeddings` is empty. Regenerate it with worker-python `POST /article-embeddings/jobs`, or let the next deduper job fill it.
 - **Schema rebuild:** `--zip_file` and `--drop_db` both use `DROP SCHEMA public CASCADE` + `CREATE SCHEMA public` + `sequelize.sync()` to guarantee a clean state, then re-grant `PG_APP_ROLE` if configured.
 - **Dry-run isolation:** `--dry_run` spawns a child process with `PG_DATABASE` overridden to a scratch DB name (`newsnexus_dry_run_<timestamp>`), so the parent process connection is never used for destructive operations. The scratch DB is dropped even if the import fails.
+- **Dry-run row counts:** After a successful import, `--dry_run --zip_file` counts every restored table and compares it with the backup manifest. Any mismatch fails the dry run. Backups without a manifest are reported as not verified.
 - **No-state dry run:** `--delete_articles_no_state --dry_run` is read-only against the configured database and logs candidate counts, protection exclusions, reason-code breakdown, and sample rows.
 - **Retired-source dry run:** `--delete_articles_retired_sources --dry_run` is read-only against the configured database and logs candidate counts, protection exclusions, per-source breakdown, missing-source warnings, and sample rows.
 
@@ -147,4 +151,4 @@ npm test                          # Run all tests
 npx jest path/to/test.ts          # Run a single test file
 ```
 
-Test suites are in `tests/smoke/` (3 suites) and `tests/modules/` (6 suites). All tests use mocked database models — no real database is required.
+Test suites are in `tests/smoke/` (3 suites) and `tests/modules/` (13 suites). Most tests use mocked database models. A local Postgres is still required, because the test setup drops and recreates the test database, and `statusDatabase.test.ts` and `aiApproverV02Schema.test.ts` query it.
