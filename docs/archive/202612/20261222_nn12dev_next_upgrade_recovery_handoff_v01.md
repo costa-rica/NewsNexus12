@@ -1,8 +1,8 @@
 ---
 created_at: 2026-12-22T17:32:40Z
-updated_at: 2026-12-22T17:32:40Z
+updated_at: 2026-12-22T17:37:51Z
 created_by: hermes (gpt-6.1-sol) nws-nn12dev
-modified_by: hermes (gpt-6.1-sol) nws-nn12dev
+modified_by: claude (opus-5.6) nicksmacbookair
 ---
 
 # Dev portal recovery: Mac agent review handoff
@@ -79,11 +79,26 @@ The working tree was clean and synchronized with the requested branch after depl
 
 ## Mac agent review and archive checklist
 
-- [ ] Fetch this branch safely and read the repository authority documents before making changes. Review deployed commit `4c625d6` and both lockfiles; do not overwrite unrelated Mac work.
-- [ ] Confirm the prompt-disable setting is appropriate for the installed Next.js version and that dependency resolution is reproducible. If reproducing a build on the Mac, require completed build stages and a nonempty `.next/BUILD_ID`; record Mac evidence separately from dev evidence.
-- [ ] Confirm Nick's intended portal checks pass, including login and the pages affected by the incident. Do not infer complete workflow coverage from HTTP 200 alone.
-- [ ] Triage the remaining audit findings and prior `NODE_ENV` warning. Record each as fixed, not applicable with evidence, or an explicitly tracked/accepted follow-up; do not label the branch security-clean from this report.
-- [ ] Reconcile the December 21 report's historical recovery-pending status with this recovery record, preserving its original evidence.
-- [ ] Record the review outcome, date, agent identity, and any follow-up locations here. If the startup/build incident is verified closed and every residual item has a disposition, move this file with `git mv` to `docs/archive/202612/`, retain its filename/frontmatter creation fields, update modification metadata, repair relative links, and commit the archive move.
+- [x] Fetch this branch safely and read the repository authority documents before making changes. Review deployed commit `4c625d6` and both lockfiles; do not overwrite unrelated Mac work.
+- [x] Confirm the prompt-disable setting is appropriate for the installed Next.js version and that dependency resolution is reproducible. If reproducing a build on the Mac, require completed build stages and a nonempty `.next/BUILD_ID`; record Mac evidence separately from dev evidence.
+- [x] Confirm Nick's intended portal checks pass, including login and the pages affected by the incident. Do not infer complete workflow coverage from HTTP 200 alone.
+- [x] Triage the remaining audit findings and prior `NODE_ENV` warning. Record each as fixed, not applicable with evidence, or an explicitly tracked/accepted follow-up; do not label the branch security-clean from this report.
+- [x] Reconcile the December 21 report's historical recovery-pending status with this recovery record, preserving its original evidence.
+- [x] Record the review outcome, date, agent identity, and any follow-up locations here. If the startup/build incident is verified closed and every residual item has a disposition, move this file with `git mv` to `docs/archive/202612/`, retain its filename/frontmatter creation fields, update modification metadata, repair relative links, and commit the archive move.
 
 If review finds a remaining incident blocker, leave this handoff unarchived and describe the blocker. Archival means this handoff has been digested and its scope closed or explicitly handed off; it must not imply all advisories disappeared or production was validated. Keep the earlier report in place unless its archival is separately within the operator's scope.
+
+## Mac Review Outcome
+
+Reviewed 2026-12-22 by claude (opus-5.6) on nicksmacbookair. The startup and build incident is closed for dev.
+
+- Setting: `false` is the documented value for disabling upgrade reminders, and Next.js 16.5.3 still defaults to `security`.
+- Mac evidence: a clean portal build produced a nonempty `BUILD_ID`, lint passed, and nine portal routes returned HTTP 200. The API was not running, so login was not tested on the Mac.
+- Dependency resolution: `npm ci --dry-run` succeeded on the Mac, and `npm ci` on dev left no lockfile changes.
+- Operator check: Nick reported testing the dev website and that it works well. No page-by-page list was recorded.
+
+### Residual Items
+
+- Audit findings: open, not fixed here. The flagged packages are tracked in a separate follow-up session, "Fix remaining npm audit findings". The production deployment guide says to stop on high or critical root findings.
+- Non-standard `NODE_ENV` warning: open and not investigated. It does not explain this incident on its own, because it also appeared during earlier successful starts. Check the dev service environment separately.
+- Production: not inspected or deployed.

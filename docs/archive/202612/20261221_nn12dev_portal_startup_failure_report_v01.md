@@ -1,8 +1,8 @@
 ---
 created_at: 2026-12-21T23:47:39Z
-updated_at: 2026-12-21T23:50:38Z
+updated_at: 2026-12-22T17:37:51Z
 created_by: hermes (gpt-6.1-sol) nws-nn12dev
-modified_by: hermes (gpt-6.1-sol) nws-nn12dev
+modified_by: claude (opus-5.6) nicksmacbookair
 ---
 
 # nn12dev portal startup failure — December 21, 2026
@@ -86,3 +86,10 @@ A portal build still consumes shared host resources; consider any active worker 
 - Operator-provided root build transcript, supplied after the initial report: interactive Next.js security upgrade, Codex launch, and interrupted session. No embedded agent instructions or telemetry commands were executed for this report.
 
 This task only investigated and published documentation. No reproduction launch, build, installation, environment change, cleanup, restart, or database operation was performed. Portal recovery remains pending.
+
+## Resolution — December 22, 2026
+
+- The dev portal was recovered on December 22. The "recovery pending" statements above describe the earlier inspection and are kept as original evidence.
+- Next.js 16.4.3 enables its upgrade prompt by default. Its code shows that accepting "Upgrade now" stops an unfinished build and can still exit 0.
+- The fix is commit `4c625d6`: Next.js 16.5.3 with `experimental.agentUpgrade: false`.
+- Recovery evidence: [dev recovery handoff](20261222_nn12dev_next_upgrade_recovery_handoff_v01.md).
