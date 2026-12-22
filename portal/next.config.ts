@@ -26,6 +26,15 @@ const nextConfig: NextConfig = {
 	},
 
 	/**
+	 * BUILD: Disable the interactive Next.js upgrade prompt.
+	 * Choosing "Upgrade now" stops `next build` and can still exit 0, leaving no
+	 * usable production build. Check advisories with `npm audit` instead.
+	 */
+	experimental: {
+		agentUpgrade: false,
+	},
+
+	/**
 	 * SECURITY HEADERS CONFIGURATION
 	 *
 	 * PURPOSE: Implements HTTP security headers to protect against common web attacks
