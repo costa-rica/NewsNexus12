@@ -1,8 +1,8 @@
 ---
 created_at: 2026-11-03T19:36:12Z
-updated_at: 2026-12-21T21:23:03Z
+updated_at: 2026-12-23T19:47:16Z
 created_by: nick
-modified_by: claude (opus-5.5) nicksmacbookair
+modified_by: claude (opus-5.6) nicksmacbookair
 ---
 
 # Canonical Project Rules
@@ -147,8 +147,14 @@ These supplement the YAML frontmatter rules in `AGENTS.md`.
 - When the operator points to a session file in it, read that file and follow its tasks.
 - Work inside the folder follows `voice-chat-agent/AGENTS.md`.
 
-### voice-chat-agent flat_export
+### Create flat_export
 
-- Do not build `voice-chat-agent/flat_export/` by hand. Use `/Users/nick/Documents/Utilities/flat_export/`. Read its `README.md`.
-- Run:
-  /Users/nick/Documents/Utilities/.venv/bin/python /Users/nick/Documents/Utilities/flat_export/flat_export.py /Users/nick/Documents/NewsNexus12/voice-chat-agent voice_guide nn12_context reference_docs server_snapshots sessions
+Run this on the Mac after any change to the folder's context, guides, snapshots, reference docs or sessions:
+
+```bash
+/Users/nick/Documents/Utilities/.venv/bin/python /Users/nick/Documents/Utilities/flat_export/flat_export.py /Users/nick/Documents/NewsNexus12/voice-chat-agent voice_guide nn12_context reference_docs server_snapshots sessions
+```
+
+- The command deletes and rebuilds `voice-chat-agent/flat_export/`. Do not build or edit that folder by hand, and do not commit it.
+- The operator uploads the new files to the chat Project and removes old copies.
+- For how the script works, read `/Users/nick/Documents/Utilities/flat_export/README.md`.
